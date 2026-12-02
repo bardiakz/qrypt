@@ -1,13 +1,12 @@
 # Qrypt 🔐
 
+[![Google Play](https://img.shields.io/badge/Google_Play-Get_it_on_Google_Play-414141?style=for-the-badge&logo=google-play&logoColor=white)](https://play.google.com/store/apps/details?id=com.bardiakz.qrypt)
+[![GitHub Release](https://img.shields.io/github/v/release/bardiakz/qrypt?style=for-the-badge&logo=github)](https://github.com/bardiakz/qrypt/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
+
 **⚠️ Disclaimer**: This tool is for educational and legitimate privacy use cases only. Users are responsible for compliance with local laws and regulations regarding encryption and data protection.
 
 A flexible, privacy-first Flutter application for text compression, encryption, digital signing, and obfuscation. Designed for scenarios where end-to-end encryption is missing, restricted, or unavailable, Qrypt puts full control in the user's hands to securely exchange messages across any communication channel (e.g., SMS, chat, email, forums).
-
-## Download 📲
-
-- **Android**: [Get it on Google Play](https://play.google.com/store/apps/details?id=com.bardiakz.qrypt)
-- **Android APK & Desktop (Linux, macOS, Windows)**: [GitHub Releases](https://github.com/bardiakz/qrypt/releases)
 
 ---
 
