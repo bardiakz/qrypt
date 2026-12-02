@@ -1,6 +1,6 @@
 # Qrypt 🔐
 
-[![Google Play](https://img.shields.io/badge/Google_Play-Get_it_on_Google_Play-414141?style=for-the-badge&logo=google-play&logoColor=white)](https://play.google.com/store/apps/details?id=com.bardiakz.qrypt)
+[![Google Play](https://img.shields.io/badge/Google_Play-Get_it_on_Google_Play-414141?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iIzAwRDJGRiIgZD0iTTMuNiAyTDEzLjQgMTIgMy42IDIyWiIvPjxwYXRoIGZpbGw9IiMwMEYwNzYiIGQ9Ik0zLjYgMkwxNi4xIDkuMiAxMy40IDEyWiIvPjxwYXRoIGZpbGw9IiNGRkJDMDAiIGQ9Ik0xNi4xIDkuMkwyMSAxMiAxNi4xIDE0LjggMTMuNCAxMloiLz48cGF0aCBmaWxsPSIjRkYzQTQ0IiBkPSJNMy42IDIyTDEzLjQgMTIgMTYuMSAxNC44WiIvPjwvc3ZnPg==)](https://play.google.com/store/apps/details?id=com.bardiakz.qrypt)
 [![GitHub Release](https://img.shields.io/github/v/release/bardiakz/qrypt?style=for-the-badge&logo=github)](https://github.com/bardiakz/qrypt/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
