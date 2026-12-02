@@ -4,6 +4,11 @@
 
 A flexible, privacy-first Flutter application for text compression, encryption, digital signing, and obfuscation. Designed for scenarios where end-to-end encryption is missing, restricted, or unavailable, Qrypt puts full control in the user's hands to securely exchange messages across any communication channel (e.g., SMS, chat, email, forums).
 
+## Download 📲
+
+- **Android**: [Get it on Google Play](https://play.google.com/store/apps/details?id=com.bardiakz.qrypt)
+- **Android APK & Desktop (Linux, macOS, Windows)**: [GitHub Releases](https://github.com/bardiakz/qrypt/releases)
+
 ---
 
 ## Features ✨
