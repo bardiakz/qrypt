@@ -30,6 +30,7 @@ import '../providers/resource_providers.dart';
 import '../resources/constants.dart';
 import '../resources/global_resources.dart';
 import '../services/input_handler.dart';
+import '../services/memory_wiper.dart';
 import 'key_management_page.dart';
 import 'widgets/aes/aes_key_management_dialog.dart';
 import 'widgets/aes/aes_key_selector.dart';
@@ -52,8 +53,11 @@ class EncryptionPage extends ConsumerStatefulWidget {
 }
 
 class _EncryptionPageState extends ConsumerState<EncryptionPage> {
-  final _encryptTextController = TextEditingController();
-  final _decryptTextController = TextEditingController();
+  TextEditingController _encryptTextController = TextEditingController();
+  TextEditingController _decryptTextController = TextEditingController();
+  UndoHistoryController _encryptUndoController = UndoHistoryController();
+  UndoHistoryController _decryptUndoController = UndoHistoryController();
+  final List<ChangeNotifier> _pendingDisposables = <ChangeNotifier>[];
   final _encryptPublicKeyController = TextEditingController();
   final _decryptPublicKeyController = TextEditingController();
   final _customAesKeyController = TextEditingController();
@@ -71,13 +75,35 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
   MLKemKeySize _selectedMLKemKeySize = MLKemKeySize.kem768;
   String _mlKemSharedSecret = '';
 
-  // Metadata from the most recent successful decryption (reset on input edit/clear/error)
+  // Metadata-only snapshot from the most recent successful decryption
+  // (reset on input edit/clear/error; never retains decrypted plaintext).
   Qrypt? _lastDecryptSummary;
+
+  void _scheduleDispose(List<ChangeNotifier> notifiers) {
+    _pendingDisposables.addAll(notifiers);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final n in notifiers) {
+        if (_pendingDisposables.remove(n)) {
+          n.dispose();
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
+    for (final n in List<ChangeNotifier>.from(_pendingDisposables)) {
+      n.dispose();
+    }
+    _pendingDisposables.clear();
+    MemoryWiper.wipeTextController(_encryptTextController);
+    MemoryWiper.wipeTextController(_decryptTextController);
+    MemoryWiper.wipeTextController(_customAesKeyController);
+    MemoryWiper.wipeTextController(_customDecryptAesKeyController);
     _encryptTextController.dispose();
     _decryptTextController.dispose();
+    _encryptUndoController.dispose();
+    _decryptUndoController.dispose();
     _encryptPublicKeyController.dispose();
     _decryptPublicKeyController.dispose();
     _customAesKeyController.dispose();
@@ -158,6 +184,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
       child: TextField(
         controller: controller,
         obscureText: isObscured,
+        enableIMEPersonalizedLearning: false,
         onChanged: (value) {
           ref.read(keyProvider.notifier).state = value;
           setState(() {});
@@ -759,19 +786,90 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
     );
   }
 
-  void _clearCurrentOutput(bool isEncryptMode) {
-    final empty = Qrypt(
-      text: '',
-      encryption: EncryptionMethod.aesGcm,
-      obfuscation: ObfuscationService.defaultMethod,
-      compression: CompressionMethod.gZip,
-      sign: SignMethod.none,
-    );
-    if (isEncryptMode) {
-      ref.read(processedEncryptProvider.notifier).state = empty;
+  Qrypt _emptyQrypt() => Qrypt(
+    text: '',
+    encryption: EncryptionMethod.aesGcm,
+    obfuscation: ObfuscationService.defaultMethod,
+    compression: CompressionMethod.gZip,
+    sign: SignMethod.none,
+  );
+
+  void _clearCurrentInput(bool isEncryptMode) {
+    final oldController = isEncryptMode
+        ? _encryptTextController
+        : _decryptTextController;
+    final oldUndoController = isEncryptMode
+        ? _encryptUndoController
+        : _decryptUndoController;
+    MemoryWiper.wipeTextController(oldController);
+
+    // Replacing the TextEditingController triggers Flutter's UndoHistory to
+    // clear its internal undo/redo stack so Undo cannot resurrect cleared text.
+    final freshController = TextEditingController();
+    final freshUndoController = UndoHistoryController();
+
+    ref.read(inputTextProvider.notifier).state = '';
+
+    final prevInput = ref.read(inputQryptProvider);
+    final currentEncrypt = ref.read(processedEncryptProvider);
+    final currentDecrypt = ref.read(processedDecryptProvider);
+    ref.read(inputQryptProvider.notifier).state = _emptyQrypt();
+
+    if (!identical(prevInput, currentEncrypt) &&
+        !identical(prevInput, currentDecrypt)) {
+      MemoryWiper.wipeQrypt(prevInput);
     } else {
-      ref.read(processedDecryptProvider.notifier).state = empty;
+      // Shared with active output: zero any lingering input-side buffers
+      // without clobbering the currently displayed output text.
+      MemoryWiper.wipeBytes(prevInput.compressedText);
+      prevInput.compressedText = Uint8List(0);
+      prevInput.customKey = 'noCustomKey';
+      prevInput.useCustomKey = false;
     }
+
+    setState(() {
+      if (isEncryptMode) {
+        _encryptTextController = freshController;
+        _encryptUndoController = freshUndoController;
+      } else {
+        _decryptTextController = freshController;
+        _decryptUndoController = freshUndoController;
+      }
+      _mlKemSharedSecret = '';
+      if (!isEncryptMode) {
+        _lastDecryptSummary = null;
+      }
+    });
+    ref.read(currentTextControllerProvider.notifier).state = freshController;
+    _scheduleDispose([oldController, oldUndoController]);
+  }
+
+  void _clearCurrentOutput(bool isEncryptMode) {
+    final prevOutput = isEncryptMode
+        ? ref.read(processedEncryptProvider)
+        : ref.read(processedDecryptProvider);
+    final otherOutput = isEncryptMode
+        ? ref.read(processedDecryptProvider)
+        : ref.read(processedEncryptProvider);
+    final prevInput = ref.read(inputQryptProvider);
+
+    if (isEncryptMode) {
+      ref.read(processedEncryptProvider.notifier).state = _emptyQrypt();
+    } else {
+      ref.read(processedDecryptProvider.notifier).state = _emptyQrypt();
+    }
+
+    if (identical(prevInput, prevOutput)) {
+      ref.read(inputQryptProvider.notifier).state = _emptyQrypt();
+    } else if (!isEncryptMode && !identical(prevInput, otherOutput)) {
+      ref.read(inputQryptProvider.notifier).state = _emptyQrypt();
+      MemoryWiper.wipeQrypt(prevInput);
+    }
+
+    if (!identical(prevOutput, otherOutput)) {
+      MemoryWiper.wipeQrypt(prevOutput);
+    }
+
     setState(() {
       _mlKemSharedSecret = '';
       if (!isEncryptMode) {
@@ -895,20 +993,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
 
   void _onShortcutClearInput() {
     final isEncryptMode = ref.read(appModeProvider) == AppMode.encrypt;
-    if (isEncryptMode) {
-      _encryptTextController.clear();
-      ref.read(inputTextProvider.notifier).state = '';
-      setState(() {
-        _mlKemSharedSecret = '';
-      });
-    } else {
-      _decryptTextController.clear();
-      ref.read(inputTextProvider.notifier).state = '';
-      setState(() {
-        _mlKemSharedSecret = '';
-        _lastDecryptSummary = null;
-      });
-    }
+    _clearCurrentInput(isEncryptMode);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Input cleared (Ctrl+L)'),
@@ -1139,22 +1224,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
                     buildActionButton(
                       icon: Icons.clear,
                       color: primaryColor,
-                      onTap: () {
-                        if (isEncryptMode) {
-                          _encryptTextController.clear();
-                          ref.read(inputTextProvider.notifier).state = '';
-                          setState(() {
-                            _mlKemSharedSecret = '';
-                          });
-                        } else {
-                          _decryptTextController.clear();
-                          ref.read(inputTextProvider.notifier).state = '';
-                          setState(() {
-                            _mlKemSharedSecret = '';
-                            _lastDecryptSummary = null;
-                          });
-                        }
-                      },
+                      onTap: () => _clearCurrentInput(isEncryptMode),
                       semanticLabel: 'Clear text',
                       tooltip: 'Clear input (Ctrl+L)',
                     ),
@@ -1205,6 +1275,10 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
                     controller: isEncryptMode
                         ? _encryptTextController
                         : _decryptTextController,
+                    undoController: isEncryptMode
+                        ? _encryptUndoController
+                        : _decryptUndoController,
+                    enableIMEPersonalizedLearning: false,
                     maxLines: AppConstants.maxInputLines,
                     readOnly: isMLKemMode && isEncryptMode,
                     decoration: buildInputDecoration(
@@ -2119,8 +2193,17 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
           );
         }
 
+        final prevEncrypt = ref.read(processedEncryptProvider);
         final processed = await ih.handleProcess(ref.read(inputQryptProvider));
+        MemoryWiper.wipeBytes(processed.compressedText);
+        processed.compressedText = Uint8List(0);
+        processed.customKey = 'noCustomKey';
+        processed.useCustomKey = false;
         ref.read(processedEncryptProvider.notifier).state = processed;
+        if (!identical(prevEncrypt, processed) &&
+            !identical(prevEncrypt, ref.read(processedDecryptProvider))) {
+          MemoryWiper.wipeQrypt(prevEncrypt);
+        }
 
         if (selectedEncryption == EncryptionMethod.mlKem &&
             processed.kemSharedSecret != null &&
@@ -2140,6 +2223,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
             _mlKemSharedSecret = '';
           });
         }
+        final prevEncrypt = ref.read(processedEncryptProvider);
         final q = Qrypt.withTag(
           text: _encryptTextController.text,
           encryption: EncryptionMethod.aesGcm,
@@ -2152,8 +2236,16 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         q.useCustomKey = true;
         ref.read(inputQryptProvider.notifier).state = q;
 
-        ref.read(processedEncryptProvider.notifier).state = await ih
-            .handleProcess(ref.read(inputQryptProvider));
+        final processed = await ih.handleProcess(ref.read(inputQryptProvider));
+        MemoryWiper.wipeBytes(processed.compressedText);
+        processed.compressedText = Uint8List(0);
+        processed.customKey = 'noCustomKey';
+        processed.useCustomKey = false;
+        ref.read(processedEncryptProvider.notifier).state = processed;
+        if (!identical(prevEncrypt, processed) &&
+            !identical(prevEncrypt, ref.read(processedDecryptProvider))) {
+          MemoryWiper.wipeQrypt(prevEncrypt);
+        }
       }
 
       // Record last used key ID on success
@@ -2167,6 +2259,12 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         }
       }
     } catch (e) {
+      final failedInput = ref.read(inputQryptProvider);
+      if (!identical(failedInput, ref.read(processedEncryptProvider)) &&
+          !identical(failedInput, ref.read(processedDecryptProvider))) {
+        ref.read(inputQryptProvider.notifier).state = _emptyQrypt();
+        MemoryWiper.wipeQrypt(failedInput);
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Encryption failed: ${e.toString()}')),
@@ -2314,14 +2412,21 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
           }
         }
 
+        final prevDecrypt = ref.read(processedDecryptProvider);
         ref.read(inputQryptProvider.notifier).state = manualQrypt;
         if (!mounted) return;
         final deProcessed = await ih
             .handleDeProcess(context, ref.read(inputQryptProvider), false);
         if (!mounted) return;
+        deProcessed.customKey = 'noCustomKey';
+        deProcessed.useCustomKey = false;
         ref.read(processedDecryptProvider.notifier).state = deProcessed;
+        if (!identical(prevDecrypt, deProcessed) &&
+            !identical(prevDecrypt, ref.read(processedEncryptProvider))) {
+          MemoryWiper.wipeQrypt(prevDecrypt);
+        }
         setState(() {
-          _lastDecryptSummary = deProcessed;
+          _lastDecryptSummary = MemoryWiper.metadataOnlyCopy(deProcessed);
           if (deProcessed.kemSharedSecret != null &&
               deProcessed.kemSharedSecret!.isNotEmpty) {
             _mlKemSharedSecret = base64.encode(deProcessed.kemSharedSecret!);
@@ -2330,6 +2435,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
           }
         });
       } else {
+        final prevDecrypt = ref.read(processedDecryptProvider);
         final autoQrypt = Qrypt.autoDecrypt(text: cleanDecryptText);
         if (decryptKeyToUse.isNotEmpty) {
           autoQrypt.customKey = decryptKeyToUse;
@@ -2341,9 +2447,15 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         final deProcessed = await ih
             .handleDeProcess(context, ref.read(inputQryptProvider), true);
         if (!mounted) return;
+        deProcessed.customKey = 'noCustomKey';
+        deProcessed.useCustomKey = false;
         ref.read(processedDecryptProvider.notifier).state = deProcessed;
+        if (!identical(prevDecrypt, deProcessed) &&
+            !identical(prevDecrypt, ref.read(processedEncryptProvider))) {
+          MemoryWiper.wipeQrypt(prevDecrypt);
+        }
         setState(() {
-          _lastDecryptSummary = deProcessed;
+          _lastDecryptSummary = MemoryWiper.metadataOnlyCopy(deProcessed);
           if (deProcessed.kemSharedSecret != null &&
               deProcessed.kemSharedSecret!.isNotEmpty) {
             _mlKemSharedSecret = base64.encode(deProcessed.kemSharedSecret!);
@@ -2353,6 +2465,12 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         });
       }
     } catch (e) {
+      final failedInput = ref.read(inputQryptProvider);
+      if (!identical(failedInput, ref.read(processedEncryptProvider)) &&
+          !identical(failedInput, ref.read(processedDecryptProvider))) {
+        ref.read(inputQryptProvider.notifier).state = _emptyQrypt();
+        MemoryWiper.wipeQrypt(failedInput);
+      }
       if (mounted) {
         setState(() {
           _lastDecryptSummary = null;

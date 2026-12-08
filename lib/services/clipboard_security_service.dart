@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:qrypt/services/memory_wiper.dart';
 import 'package:qrypt/services/settings/settings_storage_service.dart';
 
 /// Result metadata returned after writing text to the system clipboard.
@@ -30,7 +34,9 @@ class ClipboardSecurityService {
   static const Duration defaultAutoClearDuration = Duration(seconds: 60);
 
   static Timer? _clearTimer;
-  static String? _pendingSensitiveText;
+  static int _clearGeneration = 0;
+  static Uint8List? _pendingSensitiveNonce;
+  static Uint8List? _pendingSensitiveDigest;
 
   /// Whether Android 13+ `ClipDescription.EXTRA_IS_SENSITIVE` channel support
   /// is available on the current platform.
@@ -41,11 +47,41 @@ class ClipboardSecurityService {
   static bool get hasPendingAutoClear =>
       _clearTimer != null && _clearTimer!.isActive;
 
-  /// Cancels any scheduled sensitive clipboard clear timer.
+  /// Cancels any scheduled sensitive clipboard clear timer and wipes stored
+  /// comparison digest material.
   static void cancelPendingClear() {
     _clearTimer?.cancel();
     _clearTimer = null;
-    _pendingSensitiveText = null;
+    _clearGeneration++;
+    MemoryWiper.wipeBytes(_pendingSensitiveNonce);
+    _pendingSensitiveNonce = null;
+    MemoryWiper.wipeBytes(_pendingSensitiveDigest);
+    _pendingSensitiveDigest = null;
+  }
+
+  static Uint8List _computeSaltedDigest(Uint8List nonce, String text) {
+    final textBytes = Uint8List.fromList(utf8.encode(text));
+    try {
+      final combined = Uint8List(nonce.length + textBytes.length);
+      try {
+        combined.setRange(0, nonce.length, nonce);
+        combined.setRange(nonce.length, combined.length, textBytes);
+        return Uint8List.fromList(sha256.convert(combined).bytes);
+      } finally {
+        MemoryWiper.wipeBytes(combined);
+      }
+    } finally {
+      MemoryWiper.wipeBytes(textBytes);
+    }
+  }
+
+  static bool _constantTimeEquals(Uint8List a, Uint8List b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a[i] ^ b[i];
+    }
+    return diff == 0;
   }
 
   /// Copies [text] to the clipboard.
@@ -55,6 +91,8 @@ class ClipboardSecurityService {
   /// - Marks the clipboard entry as sensitive (`EXTRA_IS_SENSITIVE`) on Android.
   /// - Schedules an auto-clear timer (60 seconds by default) that clears the
   ///   clipboard **only** if it still contains the exact copied secret.
+  ///   Comparison uses a per-copy salted SHA-256 digest so the plaintext secret
+  ///   is not retained in static memory during the timer window.
   ///
   /// When [isSensitive] is `false` (ciphertexts, public keys, obfuscation maps),
   /// or when the Settings toggle is disabled, writes directly via standard
@@ -102,10 +140,22 @@ class ClipboardSecurityService {
       await Clipboard.setData(ClipboardData(text: text));
     }
 
+    // Re-cancel right before scheduling so overlapping async copyText calls
+    // cannot leak a prior timer or leave previous digest buffers unwiped.
+    cancelPendingClear();
+
     final clearDuration = autoClearDuration ?? defaultAutoClearDuration;
-    _pendingSensitiveText = text;
+    final rng = Random.secure();
+    final nonce = Uint8List.fromList(
+      List<int>.generate(16, (_) => rng.nextInt(256)),
+    );
+    final digest = _computeSaltedDigest(nonce, text);
+    final generation = _clearGeneration;
+
+    _pendingSensitiveNonce = nonce;
+    _pendingSensitiveDigest = digest;
     _clearTimer = Timer(clearDuration, () {
-      unawaited(_clearIfUnchanged(text));
+      unawaited(_clearIfUnchanged(generation));
     });
 
     return ClipboardCopyResult(
@@ -115,16 +165,38 @@ class ClipboardSecurityService {
     );
   }
 
-  static Future<void> _clearIfUnchanged(String expectedSecret) async {
-    if (_pendingSensitiveText != expectedSecret) {
+  static Future<void> _clearIfUnchanged(int generation) async {
+    if (generation != _clearGeneration ||
+        _pendingSensitiveNonce == null ||
+        _pendingSensitiveDigest == null) {
       return;
     }
+
+    final expectedNonce = _pendingSensitiveNonce!;
+    final expectedDigest = _pendingSensitiveDigest!;
     _clearTimer = null;
-    _pendingSensitiveText = null;
+    _pendingSensitiveNonce = null;
+    _pendingSensitiveDigest = null;
 
     try {
       final current = await Clipboard.getData('text/plain');
-      if (current?.text != expectedSecret) {
+      if (generation != _clearGeneration) {
+        return;
+      }
+      final currentText = current?.text;
+      if (currentText == null) {
+        return;
+      }
+
+      final currentDigest = _computeSaltedDigest(expectedNonce, currentText);
+      bool matches;
+      try {
+        matches = _constantTimeEquals(currentDigest, expectedDigest);
+      } finally {
+        MemoryWiper.wipeBytes(currentDigest);
+      }
+
+      if (!matches) {
         // User already copied something else; do not touch their clipboard.
         return;
       }
@@ -148,6 +220,9 @@ class ClipboardSecurityService {
       if (kDebugMode) {
         debugPrint('Failed to auto-clear sensitive clipboard: $e');
       }
+    } finally {
+      MemoryWiper.wipeBytes(expectedNonce);
+      MemoryWiper.wipeBytes(expectedDigest);
     }
   }
 }

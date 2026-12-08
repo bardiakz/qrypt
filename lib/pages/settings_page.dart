@@ -2,11 +2,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qrypt/models/Qrypt.dart';
+import 'package:qrypt/models/compression_method.dart';
 import 'package:qrypt/models/custom_obfuscation_profile.dart';
+import 'package:qrypt/models/encryption_method.dart';
+import 'package:qrypt/models/sign_method.dart';
 import 'package:qrypt/providers/kem_providers.dart';
 import 'package:qrypt/providers/ml_dsa_providers.dart';
 import 'package:qrypt/services/clipboard_security_service.dart';
+import 'package:qrypt/services/memory_wiper.dart';
 import 'package:qrypt/services/obfuscation/custom_map_storage_service.dart';
+import 'package:qrypt/services/obfuscation/obfuscation_service.dart';
 import 'package:qrypt/services/obfuscation/v2_map_generator.dart';
 import 'package:qrypt/services/screen_security_service.dart';
 import 'package:qrypt/services/secure_storage_config.dart';
@@ -678,6 +684,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               if (ScreenSecurityService.isSupported) {
                 await ScreenSecurityService.setSecureScreen(true);
               }
+              Qrypt emptyQrypt() => Qrypt(
+                text: '',
+                encryption: EncryptionMethod.aesGcm,
+                obfuscation: ObfuscationService.defaultMethod,
+                compression: CompressionMethod.gZip,
+                sign: SignMethod.none,
+              );
+              final prevInput = ref.read(inputQryptProvider);
+              final prevEncrypt = ref.read(processedEncryptProvider);
+              final prevDecrypt = ref.read(processedDecryptProvider);
+              ref.read(inputQryptProvider.notifier).state = emptyQrypt();
+              ref.read(processedEncryptProvider.notifier).state = emptyQrypt();
+              ref.read(processedDecryptProvider.notifier).state = emptyQrypt();
+              MemoryWiper.wipeQrypt(prevInput);
+              MemoryWiper.wipeQrypt(prevEncrypt);
+              MemoryWiper.wipeQrypt(prevDecrypt);
+              ref.read(inputTextProvider.notifier).state = '';
+              ref.read(customEncryptAesKeyProvider.notifier).state = '';
+              ref.read(customDecryptAesKeyProvider.notifier).state = '';
+              MemoryWiper.wipeTextController(
+                ref.read(currentTextControllerProvider),
+              );
               ref.read(selectedAESEncryptKeyProvider.notifier).state = null;
               ref.read(selectedAESDecryptKeyProvider.notifier).state = null;
               ref.read(selectedCustomMapProvider.notifier).state = null;

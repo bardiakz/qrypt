@@ -22,6 +22,7 @@ import '../pages/widgets/rsa/RSA_key_selection_dialog.dart';
 import '../pages/widgets/rsa/rsa_public_key_input_dialog.dart';
 import 'aes/aes_key_storage_service.dart';
 import 'aes_encryption.dart';
+import 'memory_wiper.dart';
 import 'ml_dsa/ml_dsa_key_service.dart';
 import 'obfuscation/obfuscation_service.dart';
 import '../resources/global_resources.dart';
@@ -1306,21 +1307,20 @@ class InputHandler {
 
   Qrypt handleDeCompression(Qrypt qrypt) {
     final compMethod = qrypt.getCompressionMethod();
+    final List<int> previousBytes = qrypt.deCompressedText;
     final List<int> rawBytes;
 
     try {
       rawBytes = switch (compMethod) {
-        CompressionMethod.none => qrypt.deCompressedText,
-        CompressionMethod.gZip =>
-          Compression.gZipDeCompress(qrypt.deCompressedText),
-        CompressionMethod.lZ4 =>
-          Compression.lz4DeCompress(qrypt.deCompressedText),
-        CompressionMethod.brotli =>
-          Compression.brotliDeCompress(qrypt.deCompressedText),
-        CompressionMethod.zstd =>
-          Compression.zstdDeCompress(qrypt.deCompressedText),
+        CompressionMethod.none => previousBytes,
+        CompressionMethod.gZip => Compression.gZipDeCompress(previousBytes),
+        CompressionMethod.lZ4 => Compression.lz4DeCompress(previousBytes),
+        CompressionMethod.brotli => Compression.brotliDeCompress(previousBytes),
+        CompressionMethod.zstd => Compression.zstdDeCompress(previousBytes),
       };
     } on DecompressionBombException catch (e) {
+      MemoryWiper.wipeBytes(previousBytes);
+      qrypt.deCompressedText = const <int>[];
       throw FormatException(
         'Decompression aborted: Payload exceeds safety limit of '
         '${(e.maxBytes / (1024 * 1024)).toStringAsFixed(0)} MB.',
@@ -1329,9 +1329,11 @@ class InputHandler {
       if (kDebugMode) {
         debugPrint(
           'Decompression failed (${compMethod.name}, '
-          '${qrypt.deCompressedText.length} input bytes): ${e.message}',
+          '${previousBytes.length} input bytes): ${e.message}',
         );
       }
+      MemoryWiper.wipeBytes(previousBytes);
+      qrypt.deCompressedText = const <int>[];
       final isAuthenticated =
           qrypt.getEncryptionMethod() == EncryptionMethod.aesGcm;
       final hint = isAuthenticated
@@ -1342,11 +1344,18 @@ class InputHandler {
       );
     }
 
-    qrypt.deCompressedText =
+    if (!identical(previousBytes, rawBytes)) {
+      MemoryWiper.wipeBytes(previousBytes);
+    }
+
+    final Uint8List plaintextBytes =
         rawBytes is Uint8List ? rawBytes : Uint8List.fromList(rawBytes);
+    if (!identical(rawBytes, plaintextBytes)) {
+      MemoryWiper.wipeBytes(rawBytes);
+    }
 
     try {
-      qrypt.text = utf8.decode(qrypt.deCompressedText);
+      qrypt.text = utf8.decode(plaintextBytes);
     } on FormatException catch (e) {
       if (kDebugMode) {
         debugPrint('UTF-8 decode failed after ${compMethod.name} decompression: $e');
@@ -1358,6 +1367,9 @@ class InputHandler {
           'Decompressed bytes are not valid UTF-8: ${e.message}',
         );
       }
+    } finally {
+      MemoryWiper.wipeBytes(plaintextBytes);
+      qrypt.deCompressedText = const <int>[];
     }
     return qrypt;
   }

@@ -5,6 +5,7 @@ import 'package:qrypt/models/kem_key_pair.dart';
 import 'package:qrypt/models/rsa_key_pair.dart';
 import 'package:qrypt/models/sign_method.dart';
 
+import '../services/memory_wiper.dart';
 import '../services/tag_manager.dart';
 import 'encryption_method.dart';
 import 'ml_dsa_key_pair.dart';
@@ -171,6 +172,9 @@ class Qrypt {
     rsaKeyPair = keyPair;
     rsaReceiverPublicKey = publicKey.trim();
   }
+
+  /// Zeroes owned mutable byte buffers and clears all text and key references.
+  void wipe() => MemoryWiper.wipeQrypt(this);
 
   @override
   String toString() =>
