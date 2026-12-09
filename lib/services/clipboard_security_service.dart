@@ -37,6 +37,7 @@ class ClipboardSecurityService {
   static int _clearGeneration = 0;
   static Uint8List? _pendingSensitiveNonce;
   static Uint8List? _pendingSensitiveDigest;
+  static int? _pendingNativeClipTimestamp;
 
   /// Whether Android 13+ `ClipDescription.EXTRA_IS_SENSITIVE` channel support
   /// is available on the current platform.
@@ -57,6 +58,7 @@ class ClipboardSecurityService {
     _pendingSensitiveNonce = null;
     MemoryWiper.wipeBytes(_pendingSensitiveDigest);
     _pendingSensitiveDigest = null;
+    _pendingNativeClipTimestamp = null;
   }
 
   static Uint8List _computeSaltedDigest(Uint8List nonce, String text) {
@@ -119,13 +121,22 @@ class ClipboardSecurityService {
     }
 
     bool markedSensitive = false;
+    int? nativeClipTimestamp;
     if (supportsAndroidSensitiveFlag) {
       try {
-        final nativeResult = await _channel.invokeMethod<bool>(
+        final dynamic nativeResult = await _channel.invokeMethod<dynamic>(
           'setSensitiveText',
           {'text': text, 'label': 'Qrypt Secret'},
         );
-        markedSensitive = nativeResult ?? false;
+        if (nativeResult is bool) {
+          markedSensitive = nativeResult;
+        } else if (nativeResult is Map) {
+          markedSensitive = nativeResult['markedSensitive'] == true;
+          final dynamic ts = nativeResult['timestamp'];
+          if (ts is int && ts > 0) {
+            nativeClipTimestamp = ts;
+          }
+        }
       } on MissingPluginException {
         markedSensitive = false;
       } on PlatformException catch (e) {
@@ -154,6 +165,7 @@ class ClipboardSecurityService {
 
     _pendingSensitiveNonce = nonce;
     _pendingSensitiveDigest = digest;
+    _pendingNativeClipTimestamp = nativeClipTimestamp;
     _clearTimer = Timer(clearDuration, () {
       unawaited(_clearIfUnchanged(generation));
     });
@@ -174,11 +186,42 @@ class ClipboardSecurityService {
 
     final expectedNonce = _pendingSensitiveNonce!;
     final expectedDigest = _pendingSensitiveDigest!;
+    final expectedNativeTimestamp = _pendingNativeClipTimestamp;
     _clearTimer = null;
     _pendingSensitiveNonce = null;
     _pendingSensitiveDigest = null;
+    _pendingNativeClipTimestamp = null;
 
     try {
+      // On Android API 26+, check ClipDescription.timestamp natively so we can
+      // clear unchanged secret clips without reading clipboard text (avoiding
+      // Android 12+'s paste toast and background read restrictions).
+      if (supportsAndroidSensitiveFlag && expectedNativeTimestamp != null) {
+        try {
+          final status = await _channel.invokeMethod<String>(
+            'clearClipboardIfUnchanged',
+            {'expectedTimestamp': expectedNativeTimestamp},
+          );
+          if (status == 'cleared' ||
+              status == 'changed' ||
+              status == 'already_cleared') {
+            return;
+          }
+        } on MissingPluginException {
+          // Fall through to digest verification.
+        } on PlatformException catch (e) {
+          if (kDebugMode) {
+            debugPrint(
+              'Native timestamp-based clipboard check failed, falling back: $e',
+            );
+          }
+        }
+      }
+
+      if (generation != _clearGeneration) {
+        return;
+      }
+
       final current = await Clipboard.getData('text/plain');
       if (generation != _clearGeneration) {
         return;

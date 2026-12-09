@@ -18,6 +18,8 @@ class MainActivity : FlutterActivity() {
         private const val EXTRA_IS_SENSITIVE_COMPAT = "android.content.extra.IS_SENSITIVE"
     }
 
+    private var lastSensitiveClipTimestamp: Long = -1L
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
@@ -41,7 +43,9 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 if (clipboard == null) {
-                    result.success(false)
+                    result.success(
+                        if (call.method == "clearClipboardIfUnchanged") "fallback" else false
+                    )
                     return@setMethodCallHandler
                 }
                 when (call.method) {
@@ -58,7 +62,43 @@ class MainActivity : FlutterActivity() {
                         }
                         clip.description.extras = extras
                         clipboard.setPrimaryClip(clip)
-                        result.success(true)
+                        val timestamp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            clipboard.primaryClipDescription?.timestamp ?: -1L
+                        } else {
+                            -1L
+                        }
+                        lastSensitiveClipTimestamp = timestamp
+                        result.success(
+                            mapOf(
+                                "markedSensitive" to true,
+                                "timestamp" to timestamp,
+                            )
+                        )
+                    }
+                    "clearClipboardIfUnchanged" -> {
+                        val expectedTimestamp =
+                            (call.argument<Number>("expectedTimestamp")?.toLong())
+                                ?: lastSensitiveClipTimestamp
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && expectedTimestamp > 0L) {
+                            val currentDesc = clipboard.primaryClipDescription
+                            if (currentDesc == null) {
+                                lastSensitiveClipTimestamp = -1L
+                                result.success("already_cleared")
+                            } else if (currentDesc.timestamp == expectedTimestamp) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                    clipboard.clearPrimaryClip()
+                                } else {
+                                    clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
+                                }
+                                lastSensitiveClipTimestamp = -1L
+                                result.success("cleared")
+                            } else {
+                                lastSensitiveClipTimestamp = -1L
+                                result.success("changed")
+                            }
+                        } else {
+                            result.success("fallback")
+                        }
                     }
                     "clearClipboard" -> {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -66,6 +106,7 @@ class MainActivity : FlutterActivity() {
                         } else {
                             clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
                         }
+                        lastSensitiveClipTimestamp = -1L
                         result.success(true)
                     }
                     else -> result.notImplemented()

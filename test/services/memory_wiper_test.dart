@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,12 +15,18 @@ import 'package:qrypt/models/encryption_method.dart';
 import 'package:qrypt/models/kem_key_pair.dart';
 import 'package:qrypt/models/ml_dsa_key_pair.dart';
 import 'package:qrypt/models/obfuscation_method.dart';
+import 'package:qrypt/models/rsa_key_pair.dart';
 import 'package:qrypt/models/sign_method.dart';
 import 'package:qrypt/pages/encryption_page.dart';
 import 'package:qrypt/pages/settings_page.dart';
 import 'package:qrypt/providers/aes_providers.dart';
 import 'package:qrypt/providers/encryption_providers.dart';
+import 'package:qrypt/providers/kem_providers.dart';
+import 'package:qrypt/providers/ml_dsa_providers.dart';
 import 'package:qrypt/providers/resource_providers.dart';
+import 'package:qrypt/providers/rsa_providers.dart';
+import 'package:qrypt/services/aes/aes_key_storage_service.dart';
+import 'package:qrypt/services/clipboard_security_service.dart';
 import 'package:qrypt/services/input_handler.dart';
 import 'package:qrypt/services/memory_wiper.dart';
 import 'package:qrypt/services/obfuscate.dart';
@@ -465,5 +473,417 @@ void main() {
         expect(clearedCustomKeyField.undoController!.value.canUndo, isFalse);
       },
     );
+
+    testWidgets(
+      'Settings Clear All Saved Data resets all asymmetric key-pair/public-key providers and zeroes selected PQ secret buffers',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(900, 1800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        FlutterSecureStorage.setMockInitialValues({
+          'disclaimer_accepted_v1': 'true',
+        });
+
+        final rsaPair = RSAKeyPair(
+          id: 'rsa-clear-1',
+          name: 'RSA Clear Key',
+          publicKey: '-----BEGIN PUBLIC KEY-----\nMIIBIjAN\n-----END PUBLIC KEY-----',
+          privateKey: '-----BEGIN PRIVATE KEY-----\nMIIEvQIB\n-----END PRIVATE KEY-----',
+          createdAt: DateTime(2026, 1, 1),
+        );
+        final kemEncryptSecret = Uint8List.fromList(List.filled(32, 0x11));
+        final kemDecryptSecret = Uint8List.fromList(List.filled(32, 0x22));
+        final kemEncryptPair = QryptKEMKeyPair(
+          id: 'kem-enc-1',
+          name: 'KEM Enc',
+          kemKeyPair: KEMKeyPair(
+            publicKey: Uint8List.fromList([1, 2, 3]),
+            secretKey: kemEncryptSecret,
+          ),
+          createdAt: DateTime(2026, 1, 1),
+        );
+        final kemDecryptPair = QryptKEMKeyPair(
+          id: 'kem-dec-1',
+          name: 'KEM Dec',
+          kemKeyPair: KEMKeyPair(
+            publicKey: Uint8List.fromList([4, 5, 6]),
+            secretKey: kemDecryptSecret,
+          ),
+          createdAt: DateTime(2026, 1, 1),
+        );
+        final dsaSignSecret = Uint8List.fromList(List.filled(32, 0x33));
+        final dsaVerifySecret = Uint8List.fromList(List.filled(32, 0x44));
+        final dsaSignPair = QryptMLDSAKeyPair.fromComponents(
+          id: 'dsa-sign-1',
+          name: 'DSA Sign',
+          publicKey: Uint8List.fromList([7, 8, 9]),
+          secretKey: dsaSignSecret,
+          algorithm: 'ML-DSA-65',
+          createdAt: DateTime(2026, 1, 1),
+        );
+        final dsaVerifyPair = QryptMLDSAKeyPair.fromComponents(
+          id: 'dsa-verify-1',
+          name: 'DSA Verify',
+          publicKey: Uint8List.fromList([10, 11, 12]),
+          secretKey: dsaVerifySecret,
+          algorithm: 'ML-DSA-65',
+          createdAt: DateTime(2026, 1, 1),
+        );
+
+        final container = ProviderContainer(
+          overrides: [
+            aesKeysProvider.overrideWith((ref) => Future.value(<AESKey>[])),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        // Populate every asymmetric key-pair, pasted public-key, and custom-key toggle provider
+        container.read(selectedRSAEncryptKeyPairProvider.notifier).state =
+            rsaPair;
+        container.read(selectedRSADecryptKeyPairProvider.notifier).state =
+            rsaPair;
+        container.read(selectedRSASignKeyPairProvider.notifier).state = rsaPair;
+        container.read(rsaReceiverPublicKeyProvider.notifier).state =
+            'rsa-receiver-pub';
+        container.read(rsaDecryptPublicKeyProvider.notifier).state =
+            'rsa-decrypt-pub';
+        container.read(rsaVerifyPublicKeyProvider.notifier).state =
+            'rsa-verify-pub';
+        container.read(selectedKemEncryptKeyPairProvider.notifier).state =
+            kemEncryptPair;
+        container.read(selectedKemDecryptKeyPairProvider.notifier).state =
+            kemDecryptPair;
+        container.read(receiverKemPublicKeyProvider.notifier).state =
+            'kem-receiver-pub';
+        container.read(decryptKemPublicKeyProvider.notifier).state =
+            'kem-decrypt-pub';
+        container.read(selectedMlDsaSignKeyPairProvider.notifier).state =
+            dsaSignPair;
+        container.read(selectedMlDsaVerifyKeyPairProvider.notifier).state =
+            dsaVerifyPair;
+        container.read(verifyMlDsaPublicKeyProvider.notifier).state =
+            'dsa-verify-pub';
+        container.read(signMlDsaPublicKeyProvider.notifier).state =
+            'dsa-sign-pub';
+        container.read(publicKeyProvider.notifier).state = 'pasted-public-key';
+        container.read(useCustomEncryptAesKeyProvider.notifier).state = true;
+        container.read(useCustomDecryptAesKeyProvider.notifier).state = true;
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: SettingsPage()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final clearBtn = find.text('Clear All Saved Data');
+        await tester.scrollUntilVisible(
+          clearBtn,
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(clearBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Clear Data'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Confirm'));
+        await tester.pumpAndSettle();
+
+        expect(container.read(selectedRSAEncryptKeyPairProvider), isNull);
+        expect(container.read(selectedRSADecryptKeyPairProvider), isNull);
+        expect(container.read(selectedRSASignKeyPairProvider), isNull);
+        expect(container.read(rsaReceiverPublicKeyProvider), isEmpty);
+        expect(container.read(rsaDecryptPublicKeyProvider), isEmpty);
+        expect(container.read(rsaVerifyPublicKeyProvider), isEmpty);
+
+        expect(container.read(selectedKemEncryptKeyPairProvider), isNull);
+        expect(container.read(selectedKemDecryptKeyPairProvider), isNull);
+        expect(container.read(receiverKemPublicKeyProvider), isEmpty);
+        expect(container.read(decryptKemPublicKeyProvider), isEmpty);
+
+        expect(container.read(selectedMlDsaSignKeyPairProvider), isNull);
+        expect(container.read(selectedMlDsaVerifyKeyPairProvider), isNull);
+        expect(container.read(verifyMlDsaPublicKeyProvider), isEmpty);
+        expect(container.read(signMlDsaPublicKeyProvider), isEmpty);
+
+        expect(container.read(publicKeyProvider), isEmpty);
+        expect(container.read(useCustomEncryptAesKeyProvider), isFalse);
+        expect(container.read(useCustomDecryptAesKeyProvider), isFalse);
+
+        // Selected post-quantum secret key byte buffers must be zeroed in-place
+        expect(kemEncryptSecret, everyElement(equals(0)));
+        expect(kemDecryptSecret, everyElement(equals(0)));
+        expect(dsaSignSecret, everyElement(equals(0)));
+        expect(dsaVerifySecret, everyElement(equals(0)));
+      },
+    );
+
+    testWidgets(
+      'unmounting EncryptionPage mid-decrypt resets isProcessingProvider and wipes in-flight Qrypt',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(900, 1800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        FlutterSecureStorage.setMockInitialValues({
+          'disclaimer_accepted_v1': 'true',
+        });
+
+        final keyLookupCompleter = Completer<AESKey?>();
+        final delayedStorage = _DelayedLookupAesStorage(keyLookupCompleter);
+        final savedKey = AESKey(
+          id: 'aes-delayed-1',
+          name: 'Delayed Key',
+          key: '0123456789abcdef0123456789abcdef',
+          createdAt: DateTime(2026, 1, 1),
+        );
+
+        final container = ProviderContainer(
+          overrides: [
+            aesKeyStorageServiceProvider.overrideWithValue(delayedStorage),
+            aesKeysProvider.overrideWith((ref) => Future.value([savedKey])),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container.read(appModeProvider.notifier).state = AppMode.decrypt;
+        container.read(selectedAESDecryptKeyProvider.notifier).state = savedKey;
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: EncryptionPage()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byType(TextField).first,
+          'untagged-ciphertext-payload',
+        );
+        await tester.pump();
+
+        // Trigger decrypt: suspends inside storage.getKeyById while isProcessingProvider == true
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Decrypt'));
+        await tester.pump();
+        expect(container.read(isProcessingProvider), isTrue);
+
+        // Unmount EncryptionPage while the async operation is still in-flight
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: SizedBox.shrink()),
+          ),
+        );
+        await tester.pump();
+
+        // Complete the pending future after unmount; finally must still reset isProcessingProvider
+        keyLookupCompleter.complete(savedKey);
+        await tester.pumpAndSettle();
+        expect(container.read(isProcessingProvider), isFalse);
+
+        // Second check: unmount mid-handleDeProcess when inputQryptProvider holds in-flight Qrypt
+        final container2 = ProviderContainer(
+          overrides: [
+            aesKeysProvider.overrideWith((ref) => Future.value(<AESKey>[])),
+          ],
+        );
+        addTearDown(container2.dispose);
+        container2.read(appModeProvider.notifier).state = AppMode.decrypt;
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container2,
+            child: const MaterialApp(home: EncryptionPage()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byType(TextField).first,
+          'not-a-valid-tag-payload',
+        );
+        await tester.pump();
+
+        // Tap Decrypt in Auto-Detect mode -> opens Custom Map Required dialog while
+        // inputQryptProvider holds autoQrypt and isProcessingProvider == true
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Decrypt'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(container2.read(isProcessingProvider), isTrue);
+        final inFlightQrypt = container2.read(inputQryptProvider);
+        expect(inFlightQrypt.text, equals('not-a-valid-tag-payload'));
+
+        // Unmount the page and dialog while handleDeProcess is still suspended
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container2,
+            child: const SizedBox.shrink(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(container2.read(isProcessingProvider), isFalse);
+        expect(container2.read(inputQryptProvider).text, isEmpty);
+        expect(inFlightQrypt.text, isEmpty);
+      },
+    );
   });
+
+  group('Android timestamp-based ClipboardSecurityService auto-clear', () {
+    const nativeClipboardChannel = MethodChannel(
+      'io.github.bardiakz.qrypt/clipboard_security',
+    );
+    String? mockSystemClipboard;
+    int systemGetDataCalls = 0;
+    final List<MethodCall> nativeCalls = [];
+    String clearIfUnchangedStatus = 'cleared';
+
+    setUp(() {
+      ClipboardSecurityService.cancelPendingClear();
+      FlutterSecureStorage.setMockInitialValues({});
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      mockSystemClipboard = null;
+      systemGetDataCalls = 0;
+      nativeCalls.clear();
+      clearIfUnchangedStatus = 'cleared';
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method == 'Clipboard.setData') {
+              final args = call.arguments as Map<dynamic, dynamic>;
+              mockSystemClipboard = args['text'] as String?;
+              return null;
+            }
+            if (call.method == 'Clipboard.getData') {
+              systemGetDataCalls++;
+              return <String, dynamic>{'text': mockSystemClipboard};
+            }
+            return null;
+          });
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(nativeClipboardChannel, (call) async {
+            nativeCalls.add(call);
+            if (call.method == 'setSensitiveText') {
+              final args = call.arguments as Map<dynamic, dynamic>;
+              mockSystemClipboard = args['text'] as String?;
+              return <String, dynamic>{
+                'markedSensitive': true,
+                'timestamp': 1700000123456,
+              };
+            }
+            if (call.method == 'clearClipboardIfUnchanged') {
+              if (clearIfUnchangedStatus == 'cleared') {
+                mockSystemClipboard = '';
+              }
+              return clearIfUnchangedStatus;
+            }
+            if (call.method == 'clearClipboard') {
+              mockSystemClipboard = '';
+              return true;
+            }
+            return null;
+          });
+    });
+
+    tearDown(() {
+      ClipboardSecurityService.cancelPendingClear();
+      debugDefaultTargetPlatformOverride = null;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(nativeClipboardChannel, null);
+    });
+
+    test(
+      'clears unchanged Android clip via native timestamp without calling Clipboard.getData',
+      () async {
+        final result = await ClipboardSecurityService.copyText(
+          'TopSecretPlaintext!',
+          isSensitive: true,
+          autoClearDuration: const Duration(milliseconds: 40),
+        );
+
+        expect(result.markedSensitive, isTrue);
+        expect(result.autoClearScheduled, isTrue);
+        expect(mockSystemClipboard, equals('TopSecretPlaintext!'));
+
+        await Future<void>.delayed(const Duration(milliseconds: 90));
+
+        expect(systemGetDataCalls, equals(0));
+        expect(mockSystemClipboard, isEmpty);
+        expect(
+          nativeCalls.map((c) => c.method).toList(),
+          equals(['setSensitiveText', 'clearClipboardIfUnchanged']),
+        );
+        expect(
+          (nativeCalls.last.arguments as Map)['expectedTimestamp'],
+          equals(1700000123456),
+        );
+      },
+    );
+
+    test(
+      'leaves changed Android clip untouched via native timestamp without calling Clipboard.getData',
+      () async {
+        clearIfUnchangedStatus = 'changed';
+        await ClipboardSecurityService.copyText(
+          'SecretOne',
+          isSensitive: true,
+          autoClearDuration: const Duration(milliseconds: 40),
+        );
+        mockSystemClipboard = 'UserCopiedSomethingElse';
+
+        await Future<void>.delayed(const Duration(milliseconds: 90));
+
+        expect(systemGetDataCalls, equals(0));
+        expect(mockSystemClipboard, equals('UserCopiedSomethingElse'));
+        expect(
+          nativeCalls.map((c) => c.method).toList(),
+          equals(['setSensitiveText', 'clearClipboardIfUnchanged']),
+        );
+      },
+    );
+
+    test(
+      'falls back to salted digest verification and clearClipboard when native timestamp returns fallback',
+      () async {
+        clearIfUnchangedStatus = 'fallback';
+        await ClipboardSecurityService.copyText(
+          'FallbackSecret',
+          isSensitive: true,
+          autoClearDuration: const Duration(milliseconds: 40),
+        );
+
+        await Future<void>.delayed(const Duration(milliseconds: 90));
+
+        expect(systemGetDataCalls, equals(1));
+        expect(mockSystemClipboard, isEmpty);
+        expect(
+          nativeCalls.map((c) => c.method).toList(),
+          equals([
+            'setSensitiveText',
+            'clearClipboardIfUnchanged',
+            'clearClipboard',
+          ]),
+        );
+      },
+    );
+  });
+}
+
+class _DelayedLookupAesStorage extends AesKeyStorageService {
+  final Completer<AESKey?> completer;
+
+  const _DelayedLookupAesStorage(this.completer);
+
+  @override
+  Future<AESKey?> getKeyById(String id) => completer.future;
 }

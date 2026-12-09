@@ -84,6 +84,12 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
   Qrypt? _lastDecryptSummary;
   int _handledWipeNonce = 0;
 
+  // Tracks an in-flight encrypt/decrypt operation so dispose() can still wipe
+  // input buffers and reset isProcessingProvider even if an awaited modal
+  // dialog's Navigator is torn down and its Future never resolves.
+  ProviderContainer? _inFlightContainer;
+  Qrypt? _activeInFlightInput;
+
   void _scheduleDispose(List<ChangeNotifier> notifiers) {
     _pendingDisposables.addAll(notifiers);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -97,6 +103,19 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
 
   @override
   void dispose() {
+    final pendingContainer = _inFlightContainer;
+    final pendingInput = _activeInFlightInput;
+    _inFlightContainer = null;
+    _activeInFlightInput = null;
+    if (pendingContainer != null) {
+      Future<void>.microtask(() {
+        _safeCleanupContainer(
+          pendingContainer,
+          inFlightInput: pendingInput,
+          resetProcessing: true,
+        );
+      });
+    }
     for (final n in List<ChangeNotifier>.from(_pendingDisposables)) {
       n.dispose();
     }
@@ -950,6 +969,39 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
       oldCustomEncryptKeyUndo,
       oldCustomDecryptKeyUndo,
     ]);
+  }
+
+  /// Safely detaches/wipes an in-flight [Qrypt] input container and optionally
+  /// resets [isProcessingProvider] using a pre-captured [ProviderContainer], so
+  /// cleanup still succeeds even if [EncryptionPage] is unmounted mid-flight.
+  void _safeCleanupContainer(
+    ProviderContainer container, {
+    Qrypt? inFlightInput,
+    bool resetProcessing = false,
+  }) {
+    if (inFlightInput != null) {
+      try {
+        final activeEncrypt = container.read(processedEncryptProvider);
+        final activeDecrypt = container.read(processedDecryptProvider);
+        if (identical(container.read(inputQryptProvider), inFlightInput)) {
+          container.read(inputQryptProvider.notifier).state = _emptyQrypt();
+        }
+        if (!identical(inFlightInput, activeEncrypt) &&
+            !identical(inFlightInput, activeDecrypt)) {
+          MemoryWiper.wipeQrypt(inFlightInput);
+        }
+      } catch (_) {
+        // ProviderContainer already disposed; still wipe owned buffers.
+        MemoryWiper.wipeQrypt(inFlightInput);
+      }
+    }
+    if (resetProcessing) {
+      try {
+        container.read(isProcessingProvider.notifier).state = false;
+      } catch (_) {
+        // ProviderContainer already disposed.
+      }
+    }
   }
 
   @override
@@ -2166,7 +2218,10 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
       }
     }
 
+    final container = ProviderScope.containerOf(context, listen: false);
+    _inFlightContainer = container;
     ref.read(isProcessingProvider.notifier).state = true;
+    Qrypt? inFlightInput;
 
     try {
       if (!defaultEncryption) {
@@ -2188,7 +2243,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
             customMapToUse = customProfile.map;
           }
 
-          ref.read(inputQryptProvider.notifier).state = Qrypt.withKem(
+          inFlightInput = Qrypt.withKem(
             text: _encryptTextController.text,
             obfuscation: effectiveObfuscation,
             sign: ref.read(selectedSignProvider),
@@ -2196,6 +2251,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
             customMap: customMapToUse,
             kemReceiverPublicKey: recipientPubKey,
           );
+          ref.read(inputQryptProvider.notifier).state = inFlightInput;
         } else if (selectedEncryption == EncryptionMethod.rsa || isRsaSign) {
           final selectedKeyPair = ref.read(selectedRSAEncryptKeyPairProvider);
           if (selectedEncryption == EncryptionMethod.rsaSign) {
@@ -2227,7 +2283,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
             customMapToUse = customProfile.map;
           }
 
-          ref.read(inputQryptProvider.notifier).state = Qrypt.withRSA(
+          inFlightInput = Qrypt.withRSA(
             text: _encryptTextController.text,
             encryption: selectedEncryption,
             obfuscation: effectiveObfuscation,
@@ -2246,6 +2302,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
                 ),
             rsaReceiverPublicKey: rsaReceiversPublicKey,
           );
+          ref.read(inputQryptProvider.notifier).state = inFlightInput;
         } else {
           Map<String, String>? customMapToUse;
           if (effectiveObfuscation == ObfuscationMethod.custom) {
@@ -2271,6 +2328,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
             q.customKey = aesKeyToUse;
             q.useCustomKey = true;
           }
+          inFlightInput = q;
           ref.read(inputQryptProvider.notifier).state = q;
         }
 
@@ -2287,16 +2345,18 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         }
 
         final prevEncrypt = ref.read(processedEncryptProvider);
-        final processed = await ih.handleProcess(ref.read(inputQryptProvider));
+        _activeInFlightInput = inFlightInput;
+        final processed = await ih.handleProcess(inFlightInput);
         MemoryWiper.wipeBytes(processed.compressedText);
         processed.compressedText = Uint8List(0);
         processed.customKey = 'noCustomKey';
         processed.useCustomKey = false;
         if (!mounted) {
-          MemoryWiper.wipeQrypt(processed);
+          _safeCleanupContainer(container, inFlightInput: processed);
           return;
         }
         ref.read(processedEncryptProvider.notifier).state = processed;
+        _activeInFlightInput = null;
         if (!identical(prevEncrypt, processed) &&
             !identical(prevEncrypt, ref.read(processedDecryptProvider))) {
           MemoryWiper.wipeQrypt(prevEncrypt);
@@ -2338,18 +2398,21 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         );
         q.customKey = aesKeyToUse;
         q.useCustomKey = true;
+        inFlightInput = q;
+        _activeInFlightInput = q;
         ref.read(inputQryptProvider.notifier).state = q;
 
-        final processed = await ih.handleProcess(ref.read(inputQryptProvider));
+        final processed = await ih.handleProcess(q);
         MemoryWiper.wipeBytes(processed.compressedText);
         processed.compressedText = Uint8List(0);
         processed.customKey = 'noCustomKey';
         processed.useCustomKey = false;
         if (!mounted) {
-          MemoryWiper.wipeQrypt(processed);
+          _safeCleanupContainer(container, inFlightInput: processed);
           return;
         }
         ref.read(processedEncryptProvider.notifier).state = processed;
+        _activeInFlightInput = null;
         if (!identical(prevEncrypt, processed) &&
             !identical(prevEncrypt, ref.read(processedDecryptProvider))) {
           MemoryWiper.wipeQrypt(prevEncrypt);
@@ -2368,21 +2431,20 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         }
       }
     } catch (e) {
+      _safeCleanupContainer(
+        container,
+        inFlightInput: inFlightInput ??
+            (mounted ? ref.read(inputQryptProvider) : null),
+      );
       if (mounted) {
-        final failedInput = ref.read(inputQryptProvider);
-        if (!identical(failedInput, ref.read(processedEncryptProvider)) &&
-            !identical(failedInput, ref.read(processedDecryptProvider))) {
-          ref.read(inputQryptProvider.notifier).state = _emptyQrypt();
-          MemoryWiper.wipeQrypt(failedInput);
-        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Encryption failed: ${e.toString()}')),
         );
       }
     } finally {
-      if (mounted) {
-        ref.read(isProcessingProvider.notifier).state = false;
-      }
+      _inFlightContainer = null;
+      _activeInFlightInput = null;
+      _safeCleanupContainer(container, resetProcessing: true);
     }
   }
 
@@ -2403,7 +2465,10 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
       return;
     }
 
+    final container = ProviderScope.containerOf(context, listen: false);
+    _inFlightContainer = container;
     ref.read(isProcessingProvider.notifier).state = true;
+    Qrypt? inFlightInput;
     if (_lastDecryptSummary != null) {
       setState(() {
         _lastDecryptSummary = null;
@@ -2527,17 +2592,19 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         }
 
         final prevDecrypt = ref.read(processedDecryptProvider);
+        inFlightInput = manualQrypt;
+        _activeInFlightInput = manualQrypt;
         ref.read(inputQryptProvider.notifier).state = manualQrypt;
         if (!mounted) {
-          MemoryWiper.wipeQrypt(manualQrypt);
+          _safeCleanupContainer(container, inFlightInput: manualQrypt);
           return;
         }
         final deProcessed = await ih
-            .handleDeProcess(context, ref.read(inputQryptProvider), false);
+            .handleDeProcess(context, manualQrypt, false);
         deProcessed.customKey = 'noCustomKey';
         deProcessed.useCustomKey = false;
         if (!mounted) {
-          MemoryWiper.wipeQrypt(deProcessed);
+          _safeCleanupContainer(container, inFlightInput: deProcessed);
           return;
         }
         final encodedKemSecret =
@@ -2548,6 +2615,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         MemoryWiper.wipeBytes(deProcessed.kemSharedSecret);
         deProcessed.kemSharedSecret = null;
         ref.read(processedDecryptProvider.notifier).state = deProcessed;
+        _activeInFlightInput = null;
         if (!identical(prevDecrypt, deProcessed) &&
             !identical(prevDecrypt, ref.read(processedEncryptProvider))) {
           MemoryWiper.wipeQrypt(prevDecrypt);
@@ -2564,17 +2632,19 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
           autoQrypt.useCustomKey = true;
         }
 
+        inFlightInput = autoQrypt;
+        _activeInFlightInput = autoQrypt;
         ref.read(inputQryptProvider.notifier).state = autoQrypt;
         if (!mounted) {
-          MemoryWiper.wipeQrypt(autoQrypt);
+          _safeCleanupContainer(container, inFlightInput: autoQrypt);
           return;
         }
         final deProcessed = await ih
-            .handleDeProcess(context, ref.read(inputQryptProvider), true);
+            .handleDeProcess(context, autoQrypt, true);
         deProcessed.customKey = 'noCustomKey';
         deProcessed.useCustomKey = false;
         if (!mounted) {
-          MemoryWiper.wipeQrypt(deProcessed);
+          _safeCleanupContainer(container, inFlightInput: deProcessed);
           return;
         }
         final encodedKemSecret =
@@ -2585,6 +2655,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         MemoryWiper.wipeBytes(deProcessed.kemSharedSecret);
         deProcessed.kemSharedSecret = null;
         ref.read(processedDecryptProvider.notifier).state = deProcessed;
+        _activeInFlightInput = null;
         if (!identical(prevDecrypt, deProcessed) &&
             !identical(prevDecrypt, ref.read(processedEncryptProvider))) {
           MemoryWiper.wipeQrypt(prevDecrypt);
@@ -2595,13 +2666,12 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         });
       }
     } catch (e) {
+      _safeCleanupContainer(
+        container,
+        inFlightInput: inFlightInput ??
+            (mounted ? ref.read(inputQryptProvider) : null),
+      );
       if (mounted) {
-        final failedInput = ref.read(inputQryptProvider);
-        if (!identical(failedInput, ref.read(processedEncryptProvider)) &&
-            !identical(failedInput, ref.read(processedDecryptProvider))) {
-          ref.read(inputQryptProvider.notifier).state = _emptyQrypt();
-          MemoryWiper.wipeQrypt(failedInput);
-        }
         setState(() {
           _lastDecryptSummary = null;
         });
@@ -2610,9 +2680,9 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         );
       }
     } finally {
-      if (mounted) {
-        ref.read(isProcessingProvider.notifier).state = false;
-      }
+      _inFlightContainer = null;
+      _activeInFlightInput = null;
+      _safeCleanupContainer(container, resetProcessing: true);
     }
   }
 }

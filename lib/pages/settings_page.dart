@@ -693,12 +693,52 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ref.read(inputTextProvider.notifier).state = '';
               ref.read(customEncryptAesKeyProvider.notifier).state = '';
               ref.read(customDecryptAesKeyProvider.notifier).state = '';
+              ref.read(useCustomEncryptAesKeyProvider.notifier).state = false;
+              ref.read(useCustomDecryptAesKeyProvider.notifier).state = false;
               MemoryWiper.wipeTextController(
                 ref.read(currentTextControllerProvider),
               );
               ref.read(selectedAESEncryptKeyProvider.notifier).state = null;
               ref.read(selectedAESDecryptKeyProvider.notifier).state = null;
               ref.read(selectedCustomMapProvider.notifier).state = null;
+
+              // Zero owned ML-KEM / ML-DSA secret key byte buffers on currently
+              // selected key pairs before detaching them (all saved keys are
+              // being permanently erased by deleteAll() below).
+              final selectedKemEncrypt =
+                  ref.read(selectedKemEncryptKeyPairProvider);
+              final selectedKemDecrypt =
+                  ref.read(selectedKemDecryptKeyPairProvider);
+              final selectedDsaSign =
+                  ref.read(selectedMlDsaSignKeyPairProvider);
+              final selectedDsaVerify =
+                  ref.read(selectedMlDsaVerifyKeyPairProvider);
+              MemoryWiper.wipeBytes(selectedKemEncrypt?.secretKey);
+              MemoryWiper.wipeBytes(selectedKemDecrypt?.secretKey);
+              MemoryWiper.wipeBytes(selectedDsaSign?.secretKey);
+              MemoryWiper.wipeBytes(selectedDsaVerify?.secretKey);
+
+              // Reset all asymmetric key-pair and pasted public-key providers.
+              ref.read(selectedRSAEncryptKeyPairProvider.notifier).state = null;
+              ref.read(selectedRSADecryptKeyPairProvider.notifier).state = null;
+              ref.read(selectedRSASignKeyPairProvider.notifier).state = null;
+              ref.read(rsaReceiverPublicKeyProvider.notifier).state = '';
+              ref.read(rsaDecryptPublicKeyProvider.notifier).state = '';
+              ref.read(rsaVerifyPublicKeyProvider.notifier).state = '';
+
+              ref.read(selectedKemEncryptKeyPairProvider.notifier).state = null;
+              ref.read(selectedKemDecryptKeyPairProvider.notifier).state = null;
+              ref.read(receiverKemPublicKeyProvider.notifier).state = '';
+              ref.read(decryptKemPublicKeyProvider.notifier).state = '';
+
+              ref.read(selectedMlDsaSignKeyPairProvider.notifier).state = null;
+              ref.read(selectedMlDsaVerifyKeyPairProvider.notifier).state =
+                  null;
+              ref.read(verifyMlDsaPublicKeyProvider.notifier).state = '';
+              ref.read(signMlDsaPublicKeyProvider.notifier).state = '';
+
+              ref.read(publicKeyProvider.notifier).state = '';
+
               ref.read(memoryWipeNonceProvider.notifier).state =
                   ref.read(memoryWipeNonceProvider) + 1;
 
