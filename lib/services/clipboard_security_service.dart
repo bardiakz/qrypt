@@ -60,7 +60,7 @@ class ClipboardSecurityService {
   }
 
   static Uint8List _computeSaltedDigest(Uint8List nonce, String text) {
-    final textBytes = Uint8List.fromList(utf8.encode(text));
+    final Uint8List textBytes = utf8.encode(text);
     try {
       final combined = Uint8List(nonce.length + textBytes.length);
       try {

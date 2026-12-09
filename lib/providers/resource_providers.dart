@@ -15,6 +15,10 @@ final primaryColorProvider = Provider<Color>((ref) {
 final currentTextControllerProvider =
     simpleStateProvider<TextEditingController>(TextEditingController());
 
+/// Incremented whenever all in-memory UI controllers, undo histories, and
+/// ephemeral secrets (e.g. ML-KEM shared secret) must be wiped across screens.
+final memoryWipeNonceProvider = simpleStateProvider<int>(0);
+
 final isDarkModeProvider = simpleStateProvider<bool>(false);
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {

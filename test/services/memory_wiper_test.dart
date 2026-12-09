@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:qrypt/models/Qrypt.dart';
 import 'package:qrypt/models/aes_key.dart';
 import 'package:qrypt/models/compression_method.dart';
@@ -14,6 +15,7 @@ import 'package:qrypt/models/ml_dsa_key_pair.dart';
 import 'package:qrypt/models/obfuscation_method.dart';
 import 'package:qrypt/models/sign_method.dart';
 import 'package:qrypt/pages/encryption_page.dart';
+import 'package:qrypt/pages/settings_page.dart';
 import 'package:qrypt/providers/aes_providers.dart';
 import 'package:qrypt/providers/encryption_providers.dart';
 import 'package:qrypt/providers/resource_providers.dart';
@@ -27,6 +29,13 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
+    PackageInfo.setMockInitialValues(
+      appName: 'Qrypt',
+      packageName: 'com.bardiakz.qrypt',
+      version: '5.8.3',
+      buildNumber: '31',
+      buildSignature: '',
+    );
     FlutterSecureStorage.setMockInitialValues({
       'disclaimer_accepted_v1': 'true',
     });
@@ -161,6 +170,30 @@ void main() {
       expect(result.deCompressedText, isEmpty);
       expect(rawBytes, everyElement(equals(0)));
     });
+
+    test(
+      'InputHandler.handleDeCompression preserves raw bytes for CompressionMethod.none non-UTF-8 binary payloads',
+      () {
+        final ih = InputHandler();
+        final binaryPayload = Uint8List.fromList([0xFF, 0xFE, 0x80, 0x00, 0xC3]);
+        final q = Qrypt(
+          text: '',
+          encryption: EncryptionMethod.none,
+          obfuscation: ObfuscationMethod.none,
+          compression: CompressionMethod.none,
+          sign: SignMethod.none,
+        )..deCompressedText = binaryPayload;
+
+        final result = ih.handleDeCompression(q);
+
+        expect(result.text, isEmpty);
+        expect(result.deCompressedText, equals([0xFF, 0xFE, 0x80, 0x00, 0xC3]));
+        // Explicit wipe still zeroes the preserved binary buffer on clear
+        result.wipe();
+        expect(binaryPayload, everyElement(equals(0)));
+        expect(result.deCompressedText, isEmpty);
+      },
+    );
   });
 
   group('EncryptionPage memory wipe widget tests', () {
@@ -311,6 +344,125 @@ void main() {
           find.text('Decrypted output will appear here...'),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'Settings Clear All Saved Data wipes both mode controllers, undo stacks, and custom AES key fields',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(900, 1800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        FlutterSecureStorage.setMockInitialValues({
+          'disclaimer_accepted_v1': 'true',
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            aesKeysProvider.overrideWith((ref) => Future.value(<AESKey>[])),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: EncryptionPage()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Enter text with undo history in Encrypt mode
+        final messageFinder = find.byType(TextField).first;
+        await tester.tap(messageFinder);
+        await tester.pumpAndSettle();
+        await tester.enterText(messageFinder, 'Encrypt draft');
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.enterText(messageFinder, 'Encrypt secret text');
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(messageFinder).undoController!.value.canUndo,
+          isTrue,
+        );
+
+        // Switch off Default Preset and pick AES-GCM so Custom AES Key field is visible
+        container.read(defaultEncryptionProvider.notifier).state = false;
+        container.read(selectedEncryptionProvider.notifier).state =
+            EncryptionMethod.aesGcm;
+        await tester.pumpAndSettle();
+        final customKeyFinder = find.widgetWithText(TextField, 'Custom AES Key');
+        expect(customKeyFinder, findsOneWidget);
+        await tester.enterText(
+          customKeyFinder,
+          '0123456789abcdef0123456789abcdef',
+        );
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pumpAndSettle();
+
+        // Switch to Decrypt mode and enter text with undo history there too
+        container.read(appModeProvider.notifier).state = AppMode.decrypt;
+        await tester.pumpAndSettle();
+        await tester.tap(messageFinder);
+        await tester.pumpAndSettle();
+        await tester.enterText(messageFinder, 'Decrypt draft');
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.enterText(messageFinder, 'Decrypt ciphertext input');
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pumpAndSettle();
+
+        // Navigate to Settings and tap Clear All Saved Data -> Confirm
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsPage), findsOneWidget);
+
+        final clearBtn = find.text('Clear All Saved Data');
+        await tester.scrollUntilVisible(
+          clearBtn,
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(clearBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Clear Data'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Confirm'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Final Confirmation'), findsNothing);
+        expect(container.read(memoryWipeNonceProvider), equals(1));
+        expect(container.read(inputTextProvider), isEmpty);
+
+        // Return to EncryptionPage
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        // Active mode (Decrypt) controller and undo history must be wiped
+        final decryptField = tester.widget<TextField>(messageFinder);
+        expect(decryptField.controller!.text, isEmpty);
+        expect(decryptField.undoController!.value.canUndo, isFalse);
+        decryptField.undoController!.undo();
+        await tester.pumpAndSettle();
+        expect(decryptField.controller!.text, isEmpty);
+
+        // Switch back to Encrypt mode: inactive controller, undo stack, and
+        // custom AES key field must ALSO have been wiped
+        container.read(appModeProvider.notifier).state = AppMode.encrypt;
+        await tester.pumpAndSettle();
+
+        final encryptField = tester.widget<TextField>(messageFinder);
+        expect(encryptField.controller!.text, isEmpty);
+        expect(encryptField.undoController!.value.canUndo, isFalse);
+        encryptField.undoController!.undo();
+        await tester.pumpAndSettle();
+        expect(encryptField.controller!.text, isEmpty);
+
+        final clearedCustomKeyField = tester.widget<TextField>(customKeyFinder);
+        expect(clearedCustomKeyField.controller!.text, isEmpty);
+        expect(clearedCustomKeyField.undoController!.value.canUndo, isFalse);
       },
     );
   });

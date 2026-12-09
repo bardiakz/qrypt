@@ -629,7 +629,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   void _showClearDataDialog(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Clear All Data'),
         content: const Text(
           'This will permanently delete all your saved cryptographic keys, custom obfuscation maps, and settings. '
@@ -638,12 +638,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               _confirmClearData(context, ref);
             },
             style: ElevatedButton.styleFrom(
@@ -660,30 +660,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   void _confirmClearData(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Final Confirmation'),
         content: const Text(
           'Are you sure you want to permanently delete all secure storage data?',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () async {
-              Navigator.pop(context);
-              await qryptSecureStorage.deleteAll();
-              ref.invalidate(rsaKeyPairsProvider);
-              ref.invalidate(kemKeyPairsProvider);
-              ref.invalidate(mlDsaKeyPairsProvider);
-              ref.invalidate(aesKeysProvider);
-              ref.invalidate(screenSecurityProvider);
-              ref.invalidate(sensitiveClipboardProtectionProvider);
+              Navigator.pop(dialogContext);
               ClipboardSecurityService.cancelPendingClear();
-              if (ScreenSecurityService.isSupported) {
-                await ScreenSecurityService.setSecureScreen(true);
-              }
               Qrypt emptyQrypt() => Qrypt(
                 text: '',
                 encryption: EncryptionMethod.aesGcm,
@@ -709,7 +699,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ref.read(selectedAESEncryptKeyProvider.notifier).state = null;
               ref.read(selectedAESDecryptKeyProvider.notifier).state = null;
               ref.read(selectedCustomMapProvider.notifier).state = null;
+              ref.read(memoryWipeNonceProvider.notifier).state =
+                  ref.read(memoryWipeNonceProvider) + 1;
+
+              await qryptSecureStorage.deleteAll();
+              if (!mounted) return;
+              ref.invalidate(rsaKeyPairsProvider);
+              ref.invalidate(kemKeyPairsProvider);
+              ref.invalidate(mlDsaKeyPairsProvider);
+              ref.invalidate(aesKeysProvider);
+              ref.invalidate(screenSecurityProvider);
+              ref.invalidate(sensitiveClipboardProtectionProvider);
               await CustomMapStorageService.instance.loadAll();
+              if (ScreenSecurityService.isSupported) {
+                await ScreenSecurityService.setSecureScreen(true);
+              }
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Data cleared successfully')),
