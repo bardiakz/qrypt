@@ -67,6 +67,7 @@ jobs:
 
           git config --global --add safe.directory "$PWD"
           git archive --format=tar.gz --output=flatpak/qrypt-src.tar.gz HEAD
+          rm -rf repo flatpak_app
           SRC_SHA=$(sha256sum flatpak/qrypt-src.tar.gz | cut -d ' ' -f 1)
 
           awk -v sha="$SRC_SHA" '
