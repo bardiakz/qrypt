@@ -1,0 +1,106 @@
+name: Flatpak
+
+'on':
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      version:
+        description: 'App version from pubspec.yaml'
+        value: ${{ jobs.build-flatpak.outputs.version }}
+  push:
+    branches:
+      - main
+    paths:
+      - 'flatpak/**'
+      - 'linux/**'
+      - 'data/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/flatpak.yml'
+  pull_request:
+    paths:
+      - 'flatpak/**'
+      - 'linux/**'
+      - 'data/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/flatpak.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flatpak-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-flatpak:
+    name: Build Flatpak (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
+      options: --privileged
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Prepare CI Flatpak manifest
+        id: meta
+        run: |
+          APP_VERSION=$(grep '^version: ' pubspec.yaml | cut -d ' ' -f 2 | cut -d '+' -f 1)
+          if [ -z "$APP_VERSION" ]; then
+            echo "::error::Could not determine version from pubspec.yaml"
+            exit 1
+          fi
+          echo "version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+
+          git archive --format=tar.gz --output=flatpak/qrypt-src.tar.gz HEAD
+          SRC_SHA=$(sha256sum flatpak/qrypt-src.tar.gz | cut -d ' ' -f 1)
+
+          awk -v sha="$SRC_SHA" '
+            /- type: git/ {
+              getline next1
+              if (next1 ~ /url: https:\/\/github\.com\/bardiakz\/qrypt\.git/) {
+                getline next2
+                print "      - type: archive"
+                print "        path: qrypt-src.tar.gz"
+                print "        sha256: \"" sha "\""
+                print "        strip-components: 0"
+                next
+              } else {
+                print $0
+                print next1
+                next
+              }
+            }
+            { print }
+          ' flatpak/io.github.bardiakz.Qrypt.yaml > flatpak/io.github.bardiakz.Qrypt.ci.yaml
+
+      - name: Build Flatpak bundle
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: flatpak/io.github.bardiakz.Qrypt.ci.yaml
+          bundle: qrypt-v${{ steps.meta.outputs.version }}-linux-${{ matrix.arch }}.flatpak
+          build-bundle: true
+          upload-artifact: false
+          arch: ${{ matrix.arch }}
+          cache: true
+          cache-key: flatpak-builder-${{ hashFiles('flatpak/io.github.bardiakz.Qrypt.yaml', 'flatpak/generated/**') }}
+
+      - name: Upload Flatpak bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: qrypt-flatpak-${{ matrix.arch }}
+          path: qrypt-v${{ steps.meta.outputs.version }}-linux-${{ matrix.arch }}.flatpak
+          if-no-files-found: error

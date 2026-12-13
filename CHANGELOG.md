@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.9.0] - 2026-12-13
+
+### Security & Lifecycle
+- **In-Memory Wiping & Secure Buffer Hygiene (`lib/services/memory_wiper.dart`)**:
+  - Added `MemoryWiper` utilities (`wipeBytes`, `wipeTextController`, `wipeQrypt`, `metadataOnlyCopy`) to deterministically overwrite mutable byte buffers (`compressedText`, `deCompressedText`, `kemSharedSecret`, `ciphertext`) and drop key/text references across `EncryptionPage`, `InputHandler`, and `SettingsPage` on clear, reset, and disposal.
+  - Added `memoryWipeNonceProvider` and `UndoHistoryController` swapping on `EncryptionPage` (including custom AES key fields) so cleared text cannot be recovered via Undo (`Ctrl+Z`/`Cmd+Z`), and guarded in-flight `_encrypt`/`_decrypt` cleanup with `_isDisposed` so disposed pages do not clobber newly mounted processing state.
+- **Hardened Sensitive Clipboard Handling (`lib/services/clipboard_security_service.dart`, `MainActivity.kt`)**:
+  - Replaced plaintext retention during the sensitive clipboard auto-clear window with a per-copy random nonce + salted SHA-256 verification digest (`_computeSaltedDigest` / `_constantTimeEquals`), wiping digest buffers on cancellation/clear.
+  - Added Android `ClipDescription.timestamp` tracking (`setSensitiveText` / `clearClipboardIfUnchanged`) in `MainActivity.kt` so scheduled auto-clears only remove the clipboard entry if it still matches Qrypt's sensitive copy.
+
+### Packaging & CI
+- **Flatpak Flutter `3.50.3` & Automated CI Builds**:
+  - Updated Flatpak SDK module (`flatpak/generated/modules/flutter-sdk-3.50.3.json`, `flatpak/io.github.bardiakz.Qrypt.yaml`, `flatpak/flatpak-flutter.yaml`) from Flutter `3.50.0` to `3.50.3`, resolving the Linux OpenGL `glBlitFramebuffer` half-window shift (`flutter/flutter#195885`) and Wayland subsurface scaling (`flutter/flutter#196476`) bugs reported in `flathub/io.github.bardiakz.Qrypt#1`.
+  - Added `.github/workflows/flatpak.yml` to build downloadable `x86_64` and `aarch64` `.flatpak` bundles on GitHub Actions.
+  - Synced `pubspec.lock` (`oqs` `4.3.0`, `asn1lib` `1.6.9`, `cupertino_icons` `2.0.0`) to match `pubspec.yaml` and `flatpak/generated/sources/pubspec.json`.
+
+### Documentation & Build Config
+- Added Google Play download badge and links to `README.md` and updated Android Gradle plugin / `GeneratedPluginRegistrant.java` configuration.
+
 ## [5.8.3] - 2026-11-28
 
 ### Added & Fixed

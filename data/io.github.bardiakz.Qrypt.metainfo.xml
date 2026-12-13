@@ -48,6 +48,11 @@
     </screenshots>
     <launchable type="desktop-id">io.github.bardiakz.Qrypt.desktop</launchable>
     <releases>
+        <release version="5.9.0" date="2026-12-13">
+            <description>
+                <p>Added deterministic memory wiping and undo stack clearing, hardened sensitive clipboard handling with salted digest and Android timestamp verification, and updated Flatpak builds to Flutter 3.50.3.</p>
+            </description>
+        </release>
         <release version="5.8.3" date="2026-11-28">
             <description>
                 <p>Added Linux aarch64 native compression and liboqs bundling support, updated Linux Zstd to v1.6.0, and prioritized executable-relative lib/ native library resolution.</p>
