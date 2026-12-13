@@ -501,6 +501,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Ensure unzip is available for flutter-action
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+            $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+            $unzipCmd = Get-Command unzip -ErrorAction Stop
+            Split-Path $unzipCmd.Source | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:

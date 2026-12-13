@@ -65,6 +65,7 @@ jobs:
           fi
           echo "version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
 
+          git config --global --add safe.directory "$PWD"
           git archive --format=tar.gz --output=flatpak/qrypt-src.tar.gz HEAD
           SRC_SHA=$(sha256sum flatpak/qrypt-src.tar.gz | cut -d ' ' -f 1)
 
