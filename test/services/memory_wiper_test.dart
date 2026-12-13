@@ -682,10 +682,15 @@ void main() {
         );
         await tester.pump();
 
-        // Complete the pending future after unmount; finally must still reset isProcessingProvider
+        // dispose() resets isProcessingProvider immediately via microtask.
+        // Simulate a newly mounted page starting a fresh operation before the
+        // abandoned future settles: the old finally must NOT clobber it.
+        expect(container.read(isProcessingProvider), isFalse);
+        container.read(isProcessingProvider.notifier).state = true;
         keyLookupCompleter.complete(savedKey);
         await tester.pumpAndSettle();
-        expect(container.read(isProcessingProvider), isFalse);
+        expect(container.read(isProcessingProvider), isTrue);
+        container.read(isProcessingProvider.notifier).state = false;
 
         // Second check: unmount mid-handleDeProcess when inputQryptProvider holds in-flight Qrypt
         final container2 = ProviderContainer(

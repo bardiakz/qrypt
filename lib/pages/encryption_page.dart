@@ -89,6 +89,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
   // dialog's Navigator is torn down and its Future never resolves.
   ProviderContainer? _inFlightContainer;
   Qrypt? _activeInFlightInput;
+  bool _isDisposed = false;
 
   void _scheduleDispose(List<ChangeNotifier> notifiers) {
     _pendingDisposables.addAll(notifiers);
@@ -103,6 +104,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
 
   @override
   void dispose() {
+    _isDisposed = true;
     final pendingContainer = _inFlightContainer;
     final pendingInput = _activeInFlightInput;
     _inFlightContainer = null;
@@ -2444,7 +2446,9 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
     } finally {
       _inFlightContainer = null;
       _activeInFlightInput = null;
-      _safeCleanupContainer(container, resetProcessing: true);
+      if (!_isDisposed) {
+        _safeCleanupContainer(container, resetProcessing: true);
+      }
     }
   }
 
@@ -2682,7 +2686,9 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
     } finally {
       _inFlightContainer = null;
       _activeInFlightInput = null;
-      _safeCleanupContainer(container, resetProcessing: true);
+      if (!_isDisposed) {
+        _safeCleanupContainer(container, resetProcessing: true);
+      }
     }
   }
 }
