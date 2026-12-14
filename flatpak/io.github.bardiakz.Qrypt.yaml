@@ -52,4 +52,4 @@ modules:
         commit: 1d4185cb890d58c068c31c51e7e2d79c8f9bf98a
       - generated/sources/pubspec.json
     modules:
-      - generated/modules/flutter-sdk-3.50.3.json
+      - generated/modules/flutter-sdk-3.52.0-0.1.pre.json
