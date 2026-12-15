@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Architecture & Refactoring
+- **Phase 1 — Headless Crypto Pipeline (`lib/services/input_handler.dart`, `lib/services/pipeline/*`)**:
+  - Decoupled `InputHandler` from Flutter UI (`material.dart`, dialogs, `ScaffoldMessenger`), slimming it from ~1,890 lines to an orchestrator backed by pure-Dart stages: `CompressionStage`, `CryptoStage`, `SignatureStage`, and `PayloadEncodingHelpers`.
+  - Introduced `PipelinePromptDelegate` (`HeadlessPipelinePromptDelegate` for pure-Dart tests, `FlutterPipelinePromptDelegate` for Material UI) and extracted `CustomAesKeyPromptDialog`, preserving 100% of existing public `InputHandler` methods alongside delegate-based entry points (`handleDecryptWithDelegate`, `handleDeProcessWithDelegate`, `handleVerifyWithDelegate`).
+- **Phase 2 — `EncryptionPage` Decoupling (`lib/services/encryption_coordinator.dart`, `lib/pages/widgets/encryption/*`)**:
+  - Extracted AES key resolution, payload construction (including legacy `en2` → `en2v2` encryption coercion), execution, and intermediate buffer wiping into `EncryptionCoordinator`.
+  - Split `EncryptionPage` (~2,695 lines → ~1,090 lines) into focused widgets (`EncryptConfigSection`, `DecryptConfigSection`, `CustomAesKeyField`, `AutoDetectAesKeyChip`, `EncryptionSecurityWarningBanner`, `EncryptPublicKeyShareSection`, `AutoDetectPublicKeyShareSection`) while preserving controller/undo lifecycles, `_isDisposed` guards, desktop shortcuts, and narrow-screen overflow protections.
+- **Phase 3 — `SettingsPage` & Secure Data Reset Decoupling (`lib/services/settings/app_data_reset_service.dart`, `lib/pages/widgets/settings/*`)**:
+  - Extracted the full "Clear All Saved Data" secure-wipe and provider-reset sequence (in-place `Qrypt` and ML-KEM/ML-DSA secret byte zeroing, provider resets, `memoryWipeNonceProvider` bump, secure storage wipe, and custom-map reload) into `AppDataResetService`.
+  - Slimmed `SettingsPage` (~1,102 lines → ~70 lines) into a layout shell composing `AppearanceSettingsSection`, `ObfuscationMapSettingsSection` (`GenerateRandomMapDialog`, `ImportCustomMapDialog`), `SecuritySettingsSection`, `AboutSettingsSection`, and `DangerZoneSection`.
+
+### Tests
+- Added headless unit test suites covering all three decoupled layers: `test/services/input_handler_delegate_test.dart`, `test/services/encryption_coordinator_test.dart`, and `test/services/app_data_reset_service_test.dart`.
+
 ## [5.9.0] - 2026-12-15
 
 ### Security & Lifecycle

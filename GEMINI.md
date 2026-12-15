@@ -2,9 +2,13 @@
 
 Supplement to `AGENTS.md` capturing key architecture, UX invariants, testing quirks, and release workflow details.
 
-## UI Architecture & Recent Refactors (`v5.8.1`)
-- **Main Screen (`lib/pages/encryption_page.dart`)**:
-  - Top header bar houses Key Management button, `modeSwitch` (`lib/pages/widgets/mode_switch.dart`), and Settings button.
+## Architecture & Recent Refactors (`v5.9.0+`)
+- **Headless Crypto Pipeline (`lib/services/input_handler.dart`, `lib/services/pipeline/*`)**:
+  - `InputHandler` is pure Dart (no `material.dart`, dialog, or `ScaffoldMessenger` imports) and orchestrates `CompressionStage`, `CryptoStage`, `SignatureStage`, and `PayloadEncodingHelpers`.
+  - Interactive key prompts and signature-verification status notifications flow through `PipelinePromptDelegate` (`lib/services/pipeline/pipeline_prompt_delegate.dart`), implemented in Flutter by `FlutterPipelinePromptDelegate` (`lib/pages/widgets/flutter_pipeline_prompt_delegate.dart`, with `CustomAesKeyPromptDialog` in `lib/pages/widgets/aes/custom_aes_key_prompt_dialog.dart`) and testable without a widget tree via `HeadlessPipelinePromptDelegate` (`handleDecryptWithDelegate`, `handleDeProcessWithDelegate`, `handleVerifyWithDelegate`).
+- **Main Screen & Coordinator (`lib/pages/encryption_page.dart`, `lib/services/encryption_coordinator.dart`, `lib/pages/widgets/encryption/*`)**:
+  - `EncryptionCoordinator` owns AES key auto-selection/resolution, payload building (including legacy `en2` → `en2v2` coercion for encryption), execution, and `MemoryWiper` buffer cleanup.
+  - `EncryptionPage` manages text/undo controllers (`memoryWipeNonceProvider` listener + `_isDisposed` in-flight guard), desktop keyboard shortcuts, and the top header bar (Key Management button, `modeSwitch`, Settings button), composing `EncryptConfigSection`, `DecryptConfigSection`, `CustomAesKeyField`, `AutoDetectAesKeyChip`, `EncryptionSecurityWarningBanner`, and `EncryptPublicKeyShareSection` / `AutoDetectPublicKeyShareSection`.
   - Horizontal swipe-to-switch (`_onSwipeLeft` / `_onSwipeRight`) is intentionally scoped to the top header bar so horizontal text-selection drags in Input/Output fields do not toggle modes.
   - `Encapsulate & Encrypt`, `Encrypt`, and `Decrypt` button labels use `Flexible` + ellipsis (`maxLines: 1`) and `modeSwitch` uses `FittedBox(fit: BoxFit.scaleDown)` to prevent horizontal RenderFlex overflow on narrow screens (`320px+`) and large text scales.
 - **Dedicated Output Panel (`lib/pages/widgets/encryption_output_panel.dart`)**:
@@ -15,6 +19,9 @@ Supplement to `AGENTS.md` capturing key architecture, UX invariants, testing qui
   - `AsymmetricSelectorHeader` + `resolveSelectedKeyPair<T>` provide the 1-tap `Icons.qr_code_2` public-key share button (with active key name tooltip) across `RSAKeySelector`, `KemKeySelector`, and `MlDsaKeySelector`, hidden when empty/loading. Symmetric `AESKeySelector` must never expose QR/share shortcuts.
   - `PublicKeyShareCard`, `PublicKeyShareRow`, and `showPublicKeyChoiceDialog<T>` render the expandable/retractable (`initiallyExpanded: false`) public-key shortcut card in `EncryptionPage` for Manual Encrypt (`mlKem` / `rsa`) and Auto-Detect Decrypt (`RSA` / `ML-KEM` / `ML-DSA`), syncing active selections with `selectedRSADecryptKeyPairProvider`, `selectedKemDecryptKeyPairProvider`, and `selectedMlDsaSignKeyPairProvider`.
   - `QrShareDialog` enforces `QrPayloadKind` (`publicKey`, `ciphertext`, `obfuscationMap`), wraps titles up to 2 lines so key names do not truncate, and falls back from ECC Level M to Level L for dense post-quantum keys.
+- **Settings & Secure Data Reset (`lib/pages/settings_page.dart`, `lib/services/settings/app_data_reset_service.dart`, `lib/pages/widgets/settings/*`)**:
+  - `SettingsPage` is a thin layout shell composing `AppearanceSettingsSection`, `ObfuscationMapSettingsSection` (with `GenerateRandomMapDialog` and `ImportCustomMapDialog`), `SecuritySettingsSection`, `AboutSettingsSection`, and `DangerZoneSection`.
+  - `AppDataResetService.clearAllData` centralizes permanent erasure ("Clear All Saved Data"): cancels pending clipboard clear, wipes `Qrypt` buffers, zeroes owned ML-KEM/ML-DSA secret key byte buffers, resets all key/text providers, increments `memoryWipeNonceProvider` (which also refreshes `ObfuscationMapSettingsSection`), deletes `qryptSecureStorage`, reloads custom maps, and restores `ScreenSecurityService`.
 
 ## Native Crypto & Platform Notes
 - Post-quantum KEM/DSA uses `package:oqs` backed by `liboqs-0.16.0` loaded via `OqsLoader` (`lib/services/oqs_loader_io.dart` on native, stubbed on Web).
