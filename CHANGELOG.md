@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [5.9.0] - 2026-12-13
+## [5.9.0] - 2026-12-15
 
 ### Security & Lifecycle
 - **In-Memory Wiping & Secure Buffer Hygiene (`lib/services/memory_wiper.dart`)**:
@@ -15,13 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Replaced plaintext retention during the sensitive clipboard auto-clear window with a per-copy random nonce + salted SHA-256 verification digest (`_computeSaltedDigest` / `_constantTimeEquals`), wiping digest buffers on cancellation/clear.
   - Added Android `ClipDescription.timestamp` tracking (`setSensitiveText` / `clearClipboardIfUnchanged`) in `MainActivity.kt` so scheduled auto-clears only remove the clipboard entry if it still matches Qrypt's sensitive copy.
 
-### Packaging & CI
-- **Flatpak Flutter `3.50.3` & Automated CI Builds**:
-  - Updated Flatpak SDK module (`flatpak/generated/modules/flutter-sdk-3.50.3.json`, `flatpak/io.github.bardiakz.Qrypt.yaml`, `flatpak/flatpak-flutter.yaml`) from Flutter `3.50.0` to `3.50.3`, resolving the Linux OpenGL `glBlitFramebuffer` half-window shift (`flutter/flutter#195885`) and Wayland subsurface scaling (`flutter/flutter#196476`) bugs reported in `flathub/io.github.bardiakz.Qrypt#1`.
-  - Added `.github/workflows/flatpak.yml` to build downloadable `x86_64` and `aarch64` `.flatpak` bundles on GitHub Actions.
-  - Synced `pubspec.lock` (`oqs` `4.3.0`, `asn1lib` `1.6.9`, `cupertino_icons` `2.0.0`) to match `pubspec.yaml` and `flatpak/generated/sources/pubspec.json`.
+### Packaging, Linux Fixes & CI
+- **Flatpak Flutter `3.52.0-0.1.pre` & Linux Wayland Rendering Fixes**:
+  - Updated Flatpak SDK module (`flatpak/generated/modules/flutter-sdk-3.52.0-0.1.pre.json`, `flatpak/io.github.bardiakz.Qrypt.yaml`, `flatpak/flatpak-flutter.yaml`) to Flutter `3.52.0-0.1.pre`, resolving the Linux OpenGL `glBlitFramebuffer` half-window shift / off-center launch (`flutter/flutter#195885`, `flathub/io.github.bardiakz.Qrypt#1`) and Wayland subsurface deadlocks/redraw glitches (`flutter/flutter#196945`, `#197420`, `#195287`, `#197829`).
+  - Added `.github/workflows/flatpak.yml` to build downloadable `x86_64` and `aarch64` `.flatpak` bundles on GitHub Actions, and updated Windows CI (`release.yml`) to ensure `unzip` is available for `flutter-action`.
+  - Updated `pubspec.lock` (`oqs` `4.4.0`, `asn1lib` `1.6.9`, `cupertino_icons` `2.0.0`) and synced `flatpak/generated/sources/pubspec.json`.
 
-### Documentation & Build Config
+### Tests & Documentation
+- Added frozen `v5.9.0` wire-compatibility golden vectors and tests (`test/compatibility/v5_wire_compatibility_test.dart`, `test/compatibility/golden_vectors/v5_9_vectors.json`), `InputHandler` prompt contract tests (`test/services/input_handler_prompt_contracts_test.dart`), and UI/settings decoupling safety-net tests (`test/widgets/decoupling_safety_net_test.dart`).
 - Added Google Play download badge and links to `README.md` and updated Android Gradle plugin / `GeneratedPluginRegistrant.java` configuration.
 
 ## [5.8.3] - 2026-11-28
