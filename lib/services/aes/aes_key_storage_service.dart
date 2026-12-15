@@ -1,19 +1,18 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../models/aes_key.dart';
-import '../../resources/global_resources.dart';
-import '../secure_storage_config.dart';
+import '../core_logger.dart';
+import '../storage/key_value_store.dart';
+import 'aes_key_utils.dart';
 
 class AesKeyStorageService {
-  final FlutterSecureStorage _storage;
+  final KeyValueStore _storage;
   static const String _keysKey = 'aes_keys';
   static const String _lastUsedKeyIdKey = 'aes_last_used_key_id';
 
   const AesKeyStorageService({
-    FlutterSecureStorage storage = qryptSecureStorage,
+    KeyValueStore storage = defaultKeyValueStore,
   }) : _storage = storage;
 
   /// Strictly reads all stored AES keys, throwing on storage or JSON errors
@@ -37,7 +36,7 @@ class AesKeyStorageService {
     try {
       return await _readKeysStrict();
     } catch (e) {
-      debugPrint('Error loading AES keys: $e');
+      qryptLog('Error loading AES keys: $e');
       return [];
     }
   }
@@ -63,7 +62,7 @@ class AesKeyStorageService {
         );
       }
     } catch (e) {
-      debugPrint('Error saving AES key: $e');
+      qryptLog('Error saving AES key: $e');
       rethrow;
     }
   }
@@ -80,7 +79,7 @@ class AesKeyStorageService {
         await _storage.delete(key: _lastUsedKeyIdKey);
       }
     } catch (e) {
-      debugPrint('Error deleting AES key: $e');
+      qryptLog('Error deleting AES key: $e');
       rethrow;
     }
   }
@@ -98,7 +97,7 @@ class AesKeyStorageService {
         throw Exception('AES key with ID ${updatedKey.id} not found');
       }
     } catch (e) {
-      debugPrint('Error updating AES key: $e');
+      qryptLog('Error updating AES key: $e');
       rethrow;
     }
   }
@@ -118,7 +117,7 @@ class AesKeyStorageService {
     try {
       return await _storage.read(key: _lastUsedKeyIdKey);
     } catch (e) {
-      debugPrint('Error reading last used AES key ID: $e');
+      qryptLog('Error reading last used AES key ID: $e');
       return null;
     }
   }
@@ -128,7 +127,7 @@ class AesKeyStorageService {
     try {
       await _storage.write(key: _lastUsedKeyIdKey, value: id);
     } catch (e) {
-      debugPrint('Error recording last used AES key ID: $e');
+      qryptLog('Error recording last used AES key ID: $e');
     }
   }
 
@@ -148,7 +147,7 @@ class AesKeyStorageService {
       await _storage.delete(key: _keysKey);
       await _storage.delete(key: _lastUsedKeyIdKey);
     } catch (e) {
-      debugPrint('Error clearing AES keys: $e');
+      qryptLog('Error clearing AES keys: $e');
       rethrow;
     }
   }

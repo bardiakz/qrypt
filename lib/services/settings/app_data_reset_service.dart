@@ -11,6 +11,7 @@ import '../../providers/kem_providers.dart';
 import '../../providers/ml_dsa_providers.dart';
 import '../../providers/resource_providers.dart';
 import '../../providers/rsa_providers.dart';
+import '../../pages/widgets/flutter_memory_wiper.dart';
 import '../clipboard_security_service.dart';
 import '../memory_wiper.dart';
 import '../obfuscation/custom_map_storage_service.dart';
@@ -64,7 +65,7 @@ class AppDataResetService {
     container.read(customDecryptAesKeyProvider.notifier).state = '';
     container.read(useCustomEncryptAesKeyProvider.notifier).state = false;
     container.read(useCustomDecryptAesKeyProvider.notifier).state = false;
-    MemoryWiper.wipeTextController(
+    FlutterMemoryWiper.wipeTextController(
       container.read(currentTextControllerProvider),
     );
     container.read(selectedAESEncryptKeyProvider.notifier).state = null;

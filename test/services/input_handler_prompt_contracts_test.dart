@@ -15,7 +15,7 @@ import 'package:qrypt/models/rsa_key_pair.dart';
 import 'package:qrypt/models/sign_method.dart';
 import 'package:qrypt/providers/rsa_providers.dart';
 import 'package:qrypt/services/aes/aes_key_storage_service.dart';
-import 'package:qrypt/services/input_handler.dart';
+import 'package:qrypt/pages/widgets/flutter_input_handler.dart';
 import 'package:qrypt/services/obfuscate.dart';
 import 'package:qrypt/services/obfuscation/custom_map_storage_service.dart';
 import 'package:qrypt/services/obfuscation/obfuscation_service.dart';
@@ -160,7 +160,7 @@ void main() {
         // Point lastUsedKeyId to Key A while encrypting with Key B
         await storage.setLastUsedKeyId('key-a');
 
-        final ih = InputHandler();
+        final ih = FlutterInputHandler();
         final encQ = Qrypt.withTag(
           text: 'Vault trial decrypt fallback payload',
           encryption: EncryptionMethod.aesGcm,
@@ -198,7 +198,7 @@ void main() {
         );
         await storage.setLastUsedKeyId('key-b');
 
-        final ih = InputHandler();
+        final ih = FlutterInputHandler();
         for (final method in [EncryptionMethod.aesCbc, EncryptionMethod.aesCtr]) {
           final encQ = Qrypt.withTag(
             text: 'CBC/CTR fail-closed payload',
@@ -239,7 +239,7 @@ void main() {
         );
         await storage.setLastUsedKeyId('key-a');
 
-        final ih = InputHandler();
+        final ih = FlutterInputHandler();
         final encQ = Qrypt.withTag(
           text: 'Dialog key verification message',
           encryption: EncryptionMethod.aesGcm,
@@ -322,7 +322,7 @@ void main() {
     testWidgets(
       'unknown custom tag prompts Custom Map Required dialog: cancel fails, wrong map fails, importing matching map succeeds',
       (tester) async {
-        final ih = InputHandler();
+        final ih = FlutterInputHandler();
 
         // Encrypt with customMapMatching while it is NOT registered in storage
         final encQ = Qrypt.withTag(
@@ -425,7 +425,7 @@ void main() {
     testWidgets(
       'RSA-PSS auto-decrypt prompts sender verification key dialog and fails closed on headless or cancel',
       (tester) async {
-        final ih = InputHandler();
+        final ih = FlutterInputHandler();
         final encQ = Qrypt.withTag(
           text: 'Signed RSA-PSS prompt contract payload',
           encryption: EncryptionMethod.aesGcm,
@@ -504,7 +504,7 @@ void main() {
     testWidgets(
       'RSA-OAEP and legacy rsaSign auto-decrypt prompt RSAKeySelectionDialog and fail closed on headless or cancel',
       (tester) async {
-        final ih = InputHandler();
+        final ih = FlutterInputHandler();
 
         final rsaEncQ = Qrypt.withRSA(
           text: 'RSA prompt payload',
@@ -595,7 +595,7 @@ void main() {
     test(
       'ML-DSA and ML-KEM tagged payloads fail closed headlessly when required keys are missing',
       () async {
-        final ih = InputHandler();
+        final ih = FlutterInputHandler();
 
         final dsaTagHash = TagManager.tagHashFor(
           CompressionMethod.none,

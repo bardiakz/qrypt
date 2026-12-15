@@ -2,12 +2,13 @@ import 'dart:convert';
 import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:flutter/foundation.dart';
 import 'package:es_compression/lz4.dart';
 import 'package:es_compression/brotli.dart';
 import 'package:es_compression/zstd.dart';
 import 'package:archive/archive.dart' show GZipEncoder;
 import 'package:path/path.dart' as path;
+
+import 'core_logger.dart';
 
 class Compression {
   /// Default expansion ceiling for clipboard/text-fed payloads (25 MB).
@@ -120,17 +121,19 @@ class Compression {
 
   /// Resolves the directory containing native compression shared libraries.
   ///
-  /// Prefers `execDir/lib` so distribution/Flatpak packages can provide
+  /// Checks [extraSearchPaths] first, then prefers `execDir/lib` so
+  /// distribution/Flatpak packages and standalone Dart consumers can provide
   /// natively built libraries ahead of bundled Flutter assets.
-  @visibleForTesting
   static String resolveNativeLibBasePath({
     required String execDir,
     required List<String> expectedLibs,
     bool includeCurrentDirFallback = false,
     String? currentDir,
     bool isLinuxArm64 = false,
+    List<String> extraSearchPaths = const [],
   }) {
     final List<String> candidatePaths = [
+      ...extraSearchPaths,
       path.join(execDir, 'lib'),
       if (isLinuxArm64) ...[
         path.join(execDir, 'data', 'flutter_assets', 'native_libs', 'linux-arm64'),
@@ -157,7 +160,14 @@ class Compression {
     );
   }
 
-  static void setNativeLibPaths() {
+  /// Configures native `es_compression` library paths for desktop platforms.
+  ///
+  /// Standalone pure-Dart consumers can pass an explicit [basePath] directory
+  /// or [extraSearchPaths] to avoid relying on Flutter asset bundle layouts.
+  static void setNativeLibPaths({
+    String? basePath,
+    List<String> extraSearchPaths = const [],
+  }) {
     if (Platform.isAndroid || Platform.isIOS) return;
 
     final expectedLibs = _expectedNativeLibsForPlatform(
@@ -166,18 +176,21 @@ class Compression {
       isLinux: Platform.isLinux,
     );
 
-    final basePath = resolveNativeLibBasePath(
-      execDir: getExecutableDir(),
-      expectedLibs: expectedLibs,
-      includeCurrentDirFallback:
-          kDebugMode || Platform.environment.containsKey('FLUTTER_TEST'),
-      currentDir: Directory.current.path,
-      isLinuxArm64: Platform.isLinux && Abi.current() == Abi.linuxArm64,
-    );
+    final resolvedBasePath =
+        basePath ??
+        resolveNativeLibBasePath(
+          execDir: getExecutableDir(),
+          expectedLibs: expectedLibs,
+          includeCurrentDirFallback:
+              kQryptDebugMode || Platform.environment.containsKey('FLUTTER_TEST'),
+          currentDir: Directory.current.path,
+          isLinuxArm64: Platform.isLinux && Abi.current() == Abi.linuxArm64,
+          extraSearchPaths: extraSearchPaths,
+        );
 
-    Lz4Codec.libraryPath = path.join(basePath, expectedLibs[0]);
-    BrotliCodec.libraryPath = path.join(basePath, expectedLibs[1]);
-    ZstdCodec.libraryPath = path.join(basePath, expectedLibs[2]);
+    Lz4Codec.libraryPath = path.join(resolvedBasePath, expectedLibs[0]);
+    BrotliCodec.libraryPath = path.join(resolvedBasePath, expectedLibs[1]);
+    ZstdCodec.libraryPath = path.join(resolvedBasePath, expectedLibs[2]);
   }
 }
 

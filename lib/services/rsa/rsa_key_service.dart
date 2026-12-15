@@ -1,6 +1,7 @@
 import 'package:asn1lib/asn1lib.dart';
 import 'package:encrypt/encrypt.dart' hide RSASigner;
-import 'package:flutter/foundation.dart' hide Key;
+import 'dart:typed_data';
+import '../core_logger.dart';
 import 'package:pointycastle/api.dart' hide Signer;
 import 'package:pointycastle/asymmetric/api.dart';
 import 'package:pointycastle/asymmetric/oaep.dart';
@@ -234,8 +235,8 @@ class RSAKeyService {
       return rsaKeyPair;
     } catch (e) {
       _isGenerating = false;
-      if (kDebugMode) {
-        debugPrint('Error generating key pair: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Error generating key pair: $e');
       }
       rethrow;
     } finally {
@@ -277,8 +278,8 @@ class RSAKeyService {
       await saveKeyPair(keyPair);
       return keyPair;
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Error importing key pair: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Error importing key pair: $e');
       }
       rethrow;
     }
@@ -310,8 +311,8 @@ class RSAKeyService {
       final decrypted = utf8.decode(decryptedBytes);
       return decrypted == plaintext;
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Key validation error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Key validation error: $e');
       }
       return false;
     }
@@ -336,8 +337,8 @@ class RSAKeyService {
       final encryptedBytes = cipher.process(Uint8List.fromList(plaintextBytes));
       return base64.encode(encryptedBytes);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Encryption error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Encryption error: $e');
       }
       rethrow;
     }
@@ -355,8 +356,8 @@ class RSAKeyService {
       }
       return await encryptWithPublicKey(plaintext, keyPair.publicKey);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Encryption with stored key error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Encryption with stored key error: $e');
       }
       rethrow;
     }
@@ -380,8 +381,8 @@ class RSAKeyService {
       final decryptedBytes = cipher.process(encryptedBytes);
       return utf8.decode(decryptedBytes);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Decryption error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Decryption error: $e');
       }
       rethrow;
     }
@@ -399,8 +400,8 @@ class RSAKeyService {
       }
       return await decryptWithPrivateKey(ciphertext, keyPair.privateKey);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Decryption with stored key error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Decryption with stored key error: $e');
       }
       rethrow;
     }
@@ -430,7 +431,7 @@ class RSAKeyService {
       final signature = signer.generateSignature(messageBytes);
       return base64.encode(signature.bytes);
     } catch (e) {
-      debugPrint('Signing error: $e');
+      qryptLog('Signing error: $e');
       rethrow;
     }
   }
@@ -447,8 +448,8 @@ class RSAKeyService {
       }
       return await signWithPrivateKey(message, keyPair.privateKey);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Signing with stored key error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Signing with stored key error: $e');
       }
       rethrow;
     }
@@ -480,8 +481,8 @@ class RSAKeyService {
       final pssSignature = PSSSignature(signatureBytes);
       return verifier.verifySignature(messageBytes, pssSignature);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Verification error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Verification error: $e');
       }
       return false;
     }
@@ -500,8 +501,8 @@ class RSAKeyService {
       }
       return await verifyWithPublicKey(message, signature, keyPair.publicKey);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Verification with stored key error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Verification with stored key error: $e');
       }
       return false;
     }
@@ -517,8 +518,8 @@ class RSAKeyService {
       final modulus = publicKey.n;
       return modulus?.bitLength ?? 0;
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Error getting key size: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Error getting key size: $e');
       }
       rethrow;
     }
@@ -533,8 +534,8 @@ class RSAKeyService {
       }
       return getKeySize(keyPair.publicKey);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Error getting stored key size: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Error getting stored key size: $e');
       }
       rethrow;
     }
@@ -567,8 +568,8 @@ class RSAKeyService {
         'iv': iv.base64,
       };
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Large data encryption error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Large data encryption error: $e');
       }
       rethrow;
     }
@@ -597,8 +598,8 @@ class RSAKeyService {
       final aesEncrypter = Encrypter(AES(aesKey));
       return aesEncrypter.decrypt(encryptedData, iv: iv);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Large data decryption error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Large data decryption error: $e');
       }
       rethrow;
     }
@@ -616,8 +617,8 @@ class RSAKeyService {
       }
       return await encryptLargeData(plaintext, keyPair.publicKey);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Large data encryption with stored key error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Large data encryption with stored key error: $e');
       }
       rethrow;
     }
@@ -635,8 +636,8 @@ class RSAKeyService {
       }
       return await decryptLargeData(encryptedPackage, keyPair.privateKey);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Large data decryption with stored key error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Large data decryption with stored key error: $e');
       }
       rethrow;
     }
@@ -674,8 +675,8 @@ class RSAKeyService {
 
       return normalized;
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('PEM normalization error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('PEM normalization error: $e');
       }
       rethrow;
     }

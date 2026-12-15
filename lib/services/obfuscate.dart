@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:obfuscate/obfuscate.dart' as obfs;
-import 'package:flutter/cupertino.dart';
+import 'core_logger.dart';
 import 'package:qrypt/models/obfuscation_method.dart';
 import 'package:qrypt/resources/obfuscation/built_in_obfuscation_maps.dart';
 import 'package:qrypt/services/obfuscation/obfuscation_map_repository.dart';
@@ -19,28 +19,28 @@ class Obfuscate {
   static void _setObfuscationFA2Map() {
     obfuscationFA2Map = _repository.getMap(ObfuscationMethod.fa2);
     if (obfuscationFA2Map.isEmpty) {
-      debugPrint('Warning: FA2 map is empty; obfuscation will be no-op.');
+      qryptLog('Warning: FA2 map is empty; obfuscation will be no-op.');
     }
   }
 
   static void _setObfuscationFA1Map() {
     obfuscationFA1Map = _repository.getMap(ObfuscationMethod.fa1);
     if (obfuscationFA1Map.isEmpty) {
-      debugPrint('Warning: FA1 map is empty; obfuscation will be no-op.');
+      qryptLog('Warning: FA1 map is empty; obfuscation will be no-op.');
     }
   }
 
   static void _setObfuscationEN2Map() {
     obfuscationEN2Map = _repository.getMap(ObfuscationMethod.en2);
     if (obfuscationEN2Map.isEmpty) {
-      debugPrint('Warning: EN2 map is empty; obfuscation will be no-op.');
+      qryptLog('Warning: EN2 map is empty; obfuscation will be no-op.');
     }
   }
 
   static void _setObfuscationEN1Map() {
     obfuscationEN1Map = _repository.getMap(ObfuscationMethod.en1);
     if (obfuscationEN1Map.isEmpty) {
-      debugPrint('Warning: EN1 map is empty; obfuscation will be no-op.');
+      qryptLog('Warning: EN1 map is empty; obfuscation will be no-op.');
     }
   }
 

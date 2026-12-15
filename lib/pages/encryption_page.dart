@@ -29,6 +29,7 @@ import 'widgets/disclaimer_dialog.dart';
 import 'widgets/encryption/decrypt_config_section.dart';
 import 'widgets/encryption/encrypt_config_section.dart';
 import 'widgets/encryption_output_panel.dart';
+import 'widgets/flutter_memory_wiper.dart';
 import 'widgets/flutter_pipeline_prompt_delegate.dart';
 import 'widgets/web_storage_notice_banner.dart';
 
@@ -111,10 +112,10 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
       n.dispose();
     }
     _pendingDisposables.clear();
-    MemoryWiper.wipeTextController(_encryptTextController);
-    MemoryWiper.wipeTextController(_decryptTextController);
-    MemoryWiper.wipeTextController(_customAesKeyController);
-    MemoryWiper.wipeTextController(_customDecryptAesKeyController);
+    FlutterMemoryWiper.wipeTextController(_encryptTextController);
+    FlutterMemoryWiper.wipeTextController(_decryptTextController);
+    FlutterMemoryWiper.wipeTextController(_customAesKeyController);
+    FlutterMemoryWiper.wipeTextController(_customDecryptAesKeyController);
     _encryptTextController.dispose();
     _decryptTextController.dispose();
     _encryptUndoController.dispose();
@@ -139,7 +140,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
     final oldUndoController = isEncryptMode
         ? _encryptUndoController
         : _decryptUndoController;
-    MemoryWiper.wipeTextController(oldController);
+    FlutterMemoryWiper.wipeTextController(oldController);
 
     // Replacing the TextEditingController triggers Flutter's UndoHistory to
     // clear its internal undo/redo stack so Undo cannot resurrect cleared text.
@@ -234,16 +235,16 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
     final oldCustomEncryptKeyUndo = _customEncryptAesUndoController;
     final oldCustomDecryptKeyUndo = _customDecryptAesUndoController;
 
-    MemoryWiper.wipeTextController(oldEncryptController);
-    MemoryWiper.wipeTextController(oldDecryptController);
-    MemoryWiper.wipeTextController(oldCustomEncryptKey);
-    MemoryWiper.wipeTextController(oldCustomDecryptKey);
-    MemoryWiper.wipeTextController(_encryptPublicKeyController);
-    MemoryWiper.wipeTextController(_decryptPublicKeyController);
-    MemoryWiper.wipeTextController(_mlKemPublicKeyController);
-    MemoryWiper.wipeTextController(_mlKemDecryptController);
-    MemoryWiper.wipeTextController(_dsaPublicKeyController);
-    MemoryWiper.wipeTextController(_rsaVerifyPublicKeyController);
+    FlutterMemoryWiper.wipeTextController(oldEncryptController);
+    FlutterMemoryWiper.wipeTextController(oldDecryptController);
+    FlutterMemoryWiper.wipeTextController(oldCustomEncryptKey);
+    FlutterMemoryWiper.wipeTextController(oldCustomDecryptKey);
+    FlutterMemoryWiper.wipeTextController(_encryptPublicKeyController);
+    FlutterMemoryWiper.wipeTextController(_decryptPublicKeyController);
+    FlutterMemoryWiper.wipeTextController(_mlKemPublicKeyController);
+    FlutterMemoryWiper.wipeTextController(_mlKemDecryptController);
+    FlutterMemoryWiper.wipeTextController(_dsaPublicKeyController);
+    FlutterMemoryWiper.wipeTextController(_rsaVerifyPublicKeyController);
 
     final freshEncryptController = TextEditingController();
     final freshDecryptController = TextEditingController();

@@ -1,8 +1,9 @@
 import 'dart:ffi';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:oqs/oqs.dart';
 import 'package:path/path.dart' as path;
+
+import 'core_logger.dart';
 
 class OqsLoader {
   static String getExecutableDir() {
@@ -10,12 +11,36 @@ class OqsLoader {
     return File(execPath).parent.path;
   }
 
-  static void initialize() {
+  /// Initializes native `liboqs` bindings.
+  ///
+  /// Standalone pure-Dart consumers can pass an explicit [libraryPath],
+  /// [releaseArchiveRoot], or [extraSearchPaths] instead of relying on
+  /// Flutter asset bundle directories.
+  static void initialize({
+    String? libraryPath,
+    String? releaseArchiveRoot,
+    List<String> extraSearchPaths = const [],
+  }) {
     if (Platform.isAndroid || Platform.isIOS) {
       try {
         LibOQS.init();
       } catch (e) {
-        debugPrint('Warning: LibOQS.init() failed on mobile: $e');
+        qryptLog('Warning: LibOQS.init() failed on mobile: $e');
+      }
+      return;
+    }
+
+    if (libraryPath != null && libraryPath.isNotEmpty) {
+      LibOQSLoader.customPaths = LibraryPaths(
+        linuxX64: Platform.isLinux ? libraryPath : null,
+        linuxArm64: Platform.isLinux ? libraryPath : null,
+        windows: Platform.isWindows ? libraryPath : null,
+        macOS: Platform.isMacOS ? libraryPath : null,
+      );
+      try {
+        LibOQS.init();
+      } catch (e) {
+        qryptLog('Warning: LibOQS.init() failed: $e');
       }
       return;
     }
@@ -24,9 +49,12 @@ class OqsLoader {
     final String currentDir = Directory.current.path;
 
     final candidateArchiveRoots = [
+      if (releaseArchiveRoot != null && releaseArchiveRoot.isNotEmpty)
+        releaseArchiveRoot,
+      ...extraSearchPaths,
       path.join(execDir, 'liboqs-0.16.0'),
       path.join(execDir, 'data', 'flutter_assets', 'liboqs-0.16.0'),
-      if (kDebugMode || Platform.environment.containsKey('FLUTTER_TEST'))
+      if (kQryptDebugMode || Platform.environment.containsKey('FLUTTER_TEST'))
         path.join(currentDir, 'liboqs-0.16.0'),
     ];
 
@@ -45,6 +73,7 @@ class OqsLoader {
 
     if (Platform.isLinux) {
       final candidateFiles = [
+        for (final dir in extraSearchPaths) path.join(dir, 'liboqs.so'),
         path.join(execDir, 'lib', 'liboqs.so'),
         path.join(execDir, 'liboqs.so'),
         if (foundRoot != null)
@@ -58,6 +87,7 @@ class OqsLoader {
       }
 
       final candidateArmFiles = [
+        for (final dir in extraSearchPaths) path.join(dir, 'liboqs.so'),
         path.join(execDir, 'lib', 'liboqs.so'),
         path.join(execDir, 'liboqs.so'),
         if (foundRoot != null)
@@ -71,6 +101,7 @@ class OqsLoader {
       }
     } else if (Platform.isWindows) {
       final candidateFiles = [
+        for (final dir in extraSearchPaths) path.join(dir, 'oqs.dll'),
         path.join(execDir, 'oqs.dll'),
         path.join(execDir, 'lib', 'oqs.dll'),
         if (foundRoot != null)
@@ -85,6 +116,7 @@ class OqsLoader {
     } else if (Platform.isMacOS) {
       final macArch = Abi.current() == Abi.macosX64 ? 'x86_64' : 'arm64';
       final candidateFiles = [
+        for (final dir in extraSearchPaths) path.join(dir, 'liboqs.dylib'),
         path.join(execDir, '..', 'Frameworks', 'liboqs.dylib'),
         path.join(execDir, 'liboqs.dylib'),
         if (foundRoot != null)
@@ -110,7 +142,8 @@ class OqsLoader {
       );
     } else if (foundRoot != null) {
       LibOQSLoader.customPaths = LibraryPaths.fromReleaseArchive(foundRoot);
-    } else if (kDebugMode || Platform.environment.containsKey('FLUTTER_TEST')) {
+    } else if (kQryptDebugMode ||
+        Platform.environment.containsKey('FLUTTER_TEST')) {
       LibOQSLoader.customPaths = LibraryPaths.fromReleaseArchive(
         'liboqs-0.16.0',
       );
@@ -119,7 +152,7 @@ class OqsLoader {
     try {
       LibOQS.init();
     } catch (e) {
-      debugPrint('Warning: LibOQS.init() failed: $e');
+      qryptLog('Warning: LibOQS.init() failed: $e');
     }
   }
 }

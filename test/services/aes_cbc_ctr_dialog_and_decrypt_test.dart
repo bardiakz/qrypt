@@ -11,7 +11,7 @@ import 'package:qrypt/models/sign_method.dart';
 import 'package:qrypt/resources/obfuscation/built_in_obfuscation_maps.dart';
 import 'package:qrypt/resources/obfuscation/built_in_v2_maps.dart';
 import 'package:qrypt/services/aes/aes_key_storage_service.dart';
-import 'package:qrypt/services/input_handler.dart';
+import 'package:qrypt/pages/widgets/flutter_input_handler.dart';
 import 'package:qrypt/services/obfuscation/obfuscation_service.dart';
 import 'package:qrypt/services/tag_manager.dart';
 
@@ -45,7 +45,7 @@ void main() {
       test(
         'Direct roundtrip with $method using 44-char Base64 key',
         () async {
-          final ih = InputHandler();
+          final ih = FlutterInputHandler();
           final qEncrypt = Qrypt.withTag(
             text: 'Secret payload with Base64 key in $method',
             encryption: method,
@@ -74,7 +74,7 @@ void main() {
       test(
         'Direct roundtrip with $method using 64-char Hex key',
         () async {
-          final ih = InputHandler();
+          final ih = FlutterInputHandler();
           final qEncrypt = Qrypt.withTag(
             text: 'Secret payload with Hex key in $method',
             encryption: method,
@@ -117,7 +117,7 @@ void main() {
         );
         await storage.setLastUsedKeyId('kem-derived-1');
 
-        final ih = InputHandler();
+        final ih = FlutterInputHandler();
         final qEncrypt = Qrypt.withTag(
           text: 'CBC test message with pre-selected key',
           encryption: EncryptionMethod.aesCbc,
@@ -175,7 +175,7 @@ void main() {
         const storage = AesKeyStorageService();
         await storage.clearAllKeys();
 
-        final ih = InputHandler();
+        final ih = FlutterInputHandler();
         final qEncrypt = Qrypt.withTag(
           text: 'CTR message with manual Hex key',
           encryption: EncryptionMethod.aesCtr,
@@ -234,7 +234,7 @@ void main() {
         const storage = AesKeyStorageService();
         await storage.clearAllKeys();
 
-        final ih = InputHandler();
+        final ih = FlutterInputHandler();
         final qEncrypt = Qrypt.withTag(
           text: 'Message to cancel',
           encryption: EncryptionMethod.aesCbc,

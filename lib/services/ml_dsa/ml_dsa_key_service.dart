@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+import '../core_logger.dart';
 import 'package:qrypt/models/ml_dsa_key_pair.dart';
 import 'dart:convert';
 import 'package:qrypt/services/oqs_bridge.dart';
@@ -144,7 +145,7 @@ class MlDsaKeyService {
       await saveKeyPair(qryptKeyPair);
       return qryptKeyPair;
     } catch (e) {
-      debugPrint('Error generating ML-DSA key pair: $e');
+      qryptLog('Error generating ML-DSA key pair: $e');
       rethrow;
     } finally {
       _isGenerating = false;
@@ -185,7 +186,7 @@ class MlDsaKeyService {
       await saveKeyPair(qryptKeyPair);
       return qryptKeyPair;
     } catch (e) {
-      debugPrint('Error importing ML-DSA key pair: $e');
+      qryptLog('Error importing ML-DSA key pair: $e');
       rethrow;
     }
   }
@@ -216,8 +217,8 @@ class MlDsaKeyService {
 
       return isValid;
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Key validation error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Key validation error: $e');
       }
       return false;
     }
@@ -239,8 +240,8 @@ class MlDsaKeyService {
     try {
       return _signature!.sign(message, secretKey);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Signing error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Signing error: $e');
       }
       rethrow;
     }
@@ -269,8 +270,8 @@ class MlDsaKeyService {
         scoped.dispose();
       }
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Signing with stored key error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Signing with stored key error: $e');
       }
       rethrow;
     }
@@ -296,8 +297,8 @@ class MlDsaKeyService {
     try {
       return _signature!.verify(message, signature, publicKey);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Verification error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Verification error: $e');
       }
       rethrow;
     }
@@ -327,8 +328,8 @@ class MlDsaKeyService {
         scoped.dispose();
       }
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Verification with stored key error: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Verification with stored key error: $e');
       }
       rethrow;
     }
@@ -402,7 +403,7 @@ class MlDsaKeyService {
         'createdAt': keyPair.createdAt.toIso8601String(),
       };
     } catch (e) {
-      debugPrint('Error exporting ML-DSA key pair: $e');
+      qryptLog('Error exporting ML-DSA key pair: $e');
       rethrow;
     }
   }
@@ -412,7 +413,7 @@ class MlDsaKeyService {
     try {
       return await _storageService.getStorageStats();
     } catch (e) {
-      debugPrint('Error getting ML-DSA storage info: $e');
+      qryptLog('Error getting ML-DSA storage info: $e');
       return {
         'keyPairsCount': 0,
         'totalPublicKeySize': 0,
@@ -437,7 +438,7 @@ class MlDsaKeyService {
       );
       return keyPairs;
     } catch (e) {
-      debugPrint('Error sorting ML-DSA key pairs: $e');
+      qryptLog('Error sorting ML-DSA key pairs: $e');
       return [];
     }
   }
@@ -478,7 +479,7 @@ class MlDsaKeyService {
 
       return summary;
     } catch (e) {
-      debugPrint('Error getting ML-DSA algorithm summary: $e');
+      qryptLog('Error getting ML-DSA algorithm summary: $e');
       return {};
     }
   }

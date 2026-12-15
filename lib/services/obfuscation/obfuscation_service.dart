@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import '../core_logger.dart';
 // The package's interface is also called ObfuscationMethod, so it MUST be
 // imported with a prefix to avoid clashing with Qrypt's enum of that name.
 import 'package:obfuscate/obfuscate.dart' as obfs;
@@ -109,7 +109,6 @@ class ObfuscationService {
   }
 
   /// Test hook: build from explicit maps (legacy and v2), no repository.
-  @visibleForTesting
   static void rebuildWith(Map<ObfuscationMethod, Map<String, String>> maps) {
     _codecs.clear();
     _unavailable.clear();
@@ -154,7 +153,7 @@ class ObfuscationService {
         _codecs[m] = _buildV2(maps[m] ?? const {});
       } on obfs.ObfuscationException catch (e) {
         _unavailable[m] = e.message;
-        debugPrint('Obfuscation method ${m.name} unavailable:\n${e.message}');
+        qryptLog('Obfuscation method ${m.name} unavailable:\n${e.message}');
       }
     }
     _ready = true;

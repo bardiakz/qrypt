@@ -1,27 +1,20 @@
 import 'dart:typed_data';
 
-import 'package:flutter/widgets.dart';
-
 import '../models/Qrypt.dart';
 import '../models/rsa_key_pair.dart';
 
-/// Utilities for clearing sensitive in-memory buffers, UI controllers, undo
-/// stacks, and [Qrypt] pipeline containers.
+/// Pure-Dart utilities for clearing sensitive in-memory byte buffers and
+/// [Qrypt] pipeline containers.
 ///
 /// ### Runtime Guarantees & Dart VM Limitations
 /// - **Mutable byte buffers (`Uint8List` / growable `List<int>`)** are
 ///   deterministically overwritten with zeros in-place via [wipeBytes].
-/// - **UI controllers, undo stacks, and state containers** have all strong
-///   references dropped via [wipeTextController] (paired with controller
-///   replacement to flush Flutter's `UndoHistory` stack) and [wipeQrypt],
-///   preventing recovery via Undo (`Ctrl+Z`/`Cmd+Z`), mode switching, or stale
-///   Riverpod state, and making prior objects immediately eligible for GC.
+/// - **State containers** have all strong references dropped via [wipeQrypt],
+///   making prior objects immediately eligible for GC.
 /// - **Dart `String` immutability:** Dart strings are immutable objects on the
-///   managed VM heap and cannot be zeroed in-place from Dart code (and OS/IME
-///   input pipelines may temporarily buffer typed text). Dropping all
-///   references, clearing undo history, disabling IME personalized learning,
-///   and zeroing owned byte buffers provides the strongest deterministic
-///   hygiene available in Dart/Flutter.
+///   managed VM heap and cannot be zeroed in-place from Dart code. Dropping all
+///   references and zeroing owned byte buffers provides the strongest
+///   deterministic hygiene available in pure Dart.
 class MemoryWiper {
   MemoryWiper._();
 
@@ -37,18 +30,6 @@ class MemoryWiper {
     } on UnsupportedError {
       // Unmodifiable list/view cannot be overwritten in-place.
     }
-  }
-
-  /// Clears a [TextEditingController]'s text, selection, and IME composing
-  /// region.
-  ///
-  /// Note: Flutter's `UndoHistory` clears its internal undo/redo stack when a
-  /// `TextField`'s `TextEditingController` instance is replaced, so callers
-  /// clearing sensitive text fields should also swap in a fresh controller pair
-  /// (`TextEditingController` + `UndoHistoryController`) and dispose the old
-  /// ones on the next frame.
-  static void wipeTextController(TextEditingController controller) {
-    controller.value = TextEditingValue.empty;
   }
 
   /// Zeroes all owned mutable byte buffers on [qrypt] and resets every text,

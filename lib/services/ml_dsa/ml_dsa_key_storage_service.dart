@@ -1,15 +1,14 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:convert';
-import 'package:qrypt/models/ml_dsa_key_pair.dart';
-import 'package:qrypt/services/secure_storage_config.dart';
+import '../../models/ml_dsa_key_pair.dart';
+import '../core_logger.dart';
+import '../storage/key_value_store.dart';
 
 class MlDsaKeyStorageService {
-  final FlutterSecureStorage _storage;
+  final KeyValueStore _storage;
   static const String _keyPairsKey = 'mldsa_key_pairs';
 
   const MlDsaKeyStorageService({
-    FlutterSecureStorage storage = qryptSecureStorage,
+    KeyValueStore storage = defaultKeyValueStore,
   }) : _storage = storage;
 
   /// Strictly reads stored ML-DSA key pairs, throwing on storage or JSON errors
@@ -39,7 +38,7 @@ class MlDsaKeyStorageService {
     try {
       return await _readKeyPairsStrict();
     } catch (e) {
-      debugPrint('Error loading ML-DSA key pairs: $e');
+      qryptLog('Error loading ML-DSA key pairs: $e');
       return [];
     }
   }
@@ -51,7 +50,7 @@ class MlDsaKeyStorageService {
       keyPairs.add(keyPair);
       await _saveKeyPairsList(keyPairs);
     } catch (e) {
-      debugPrint('Error saving ML-DSA key pair: $e');
+      qryptLog('Error saving ML-DSA key pair: $e');
       rethrow;
     }
   }
@@ -63,7 +62,7 @@ class MlDsaKeyStorageService {
       keyPairs.removeWhere((kp) => kp.id == id);
       await _saveKeyPairsList(keyPairs);
     } catch (e) {
-      debugPrint('Error deleting ML-DSA key pair: $e');
+      qryptLog('Error deleting ML-DSA key pair: $e');
       rethrow;
     }
   }
@@ -83,7 +82,7 @@ class MlDsaKeyStorageService {
         );
       }
     } catch (e) {
-      debugPrint('Error updating ML-DSA key pair: $e');
+      qryptLog('Error updating ML-DSA key pair: $e');
       rethrow;
     }
   }
@@ -97,7 +96,7 @@ class MlDsaKeyStorageService {
         orElse: () => throw StateError('ML-DSA key pair not found'),
       );
     } catch (e) {
-      debugPrint('Error getting ML-DSA key pair by ID: $e');
+      qryptLog('Error getting ML-DSA key pair by ID: $e');
       return null;
     }
   }
@@ -108,7 +107,7 @@ class MlDsaKeyStorageService {
       final keyPairs = await getKeyPairs();
       return keyPairs.any((kp) => kp.name.toLowerCase() == name.toLowerCase());
     } catch (e) {
-      debugPrint('Error checking ML-DSA key pair name: $e');
+      qryptLog('Error checking ML-DSA key pair name: $e');
       return false;
     }
   }
@@ -125,7 +124,7 @@ class MlDsaKeyStorageService {
           )
           .toList();
     } catch (e) {
-      debugPrint('Error searching ML-DSA key pairs: $e');
+      qryptLog('Error searching ML-DSA key pairs: $e');
       return [];
     }
   }
@@ -138,7 +137,7 @@ class MlDsaKeyStorageService {
       final keyPairs = await getKeyPairs();
       return keyPairs.where((kp) => kp.algorithm == algorithm).toList();
     } catch (e) {
-      debugPrint('Error filtering ML-DSA key pairs by algorithm: $e');
+      qryptLog('Error filtering ML-DSA key pairs by algorithm: $e');
       return [];
     }
   }
@@ -149,7 +148,7 @@ class MlDsaKeyStorageService {
       final keyPairs = await getKeyPairs();
       return keyPairs.map((kp) => kp.algorithm).toSet().toList()..sort();
     } catch (e) {
-      debugPrint('Error getting used algorithms: $e');
+      qryptLog('Error getting used algorithms: $e');
       return [];
     }
   }
@@ -159,7 +158,7 @@ class MlDsaKeyStorageService {
     try {
       await _storage.delete(key: _keyPairsKey);
     } catch (e) {
-      debugPrint('Error clearing all ML-DSA key pairs: $e');
+      qryptLog('Error clearing all ML-DSA key pairs: $e');
       rethrow;
     }
   }
@@ -188,7 +187,7 @@ class MlDsaKeyStorageService {
             : (totalPublicKeySize + totalSecretKeySize) ~/ keyPairs.length,
       };
     } catch (e) {
-      debugPrint('Error getting ML-DSA storage stats: $e');
+      qryptLog('Error getting ML-DSA storage stats: $e');
       return {
         'keyPairsCount': 0,
         'totalPublicKeySize': 0,
@@ -208,8 +207,8 @@ class MlDsaKeyStorageService {
       );
       await _storage.write(key: _keyPairsKey, value: keyPairsJson);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Error saving ML-DSA key pairs list: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Error saving ML-DSA key pairs list: $e');
       }
       rethrow;
     }

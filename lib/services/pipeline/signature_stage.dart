@@ -1,6 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+
+import '../core_logger.dart';
 
 import '../../models/Qrypt.dart';
 import '../../models/encryption_method.dart';
@@ -105,11 +107,11 @@ class SignatureStage {
           qrypt.getObfuscationMethod(),
         );
 
-        if (kDebugMode && qrypt.getObfuscationMethod().isHexMapped) {
-          debugPrint(
+        if (kQryptDebugMode && qrypt.getObfuscationMethod().isHexMapped) {
+          qryptLog(
             'DSA Sign - Generated hex string length: ${qrypt.text.length}',
           );
-          debugPrint(
+          qryptLog(
             'DSA Sign - Encryption method: ${qrypt.getEncryptionMethod()}',
           );
         }
@@ -185,7 +187,7 @@ class SignatureStage {
           promptDelegate?.showStatusMessage(
             'RSA signature verification successful ✓',
           );
-          if (kDebugMode) {
+          if (kQryptDebugMode) {
             print('RSA signature verification successful ✓');
           }
 
@@ -195,7 +197,7 @@ class SignatureStage {
             'Error during RSA verification: $e',
             isError: true,
           );
-          if (kDebugMode) {
+          if (kQryptDebugMode) {
             print('Error during RSA verification: $e');
           }
           throw Exception('RSA verification failed: $e');
@@ -250,7 +252,7 @@ class SignatureStage {
           promptDelegate?.showStatusMessage(
             'DSA signature verification successful ✓',
           );
-          if (kDebugMode) {
+          if (kQryptDebugMode) {
             print('DSA signature verification successful ✓');
           }
 
@@ -260,7 +262,7 @@ class SignatureStage {
             'Error during DSA verification: $e',
             isError: true,
           );
-          if (kDebugMode) {
+          if (kQryptDebugMode) {
             print('Error during DSA verification: $e');
           }
           throw Exception('DSA verification failed: $e');

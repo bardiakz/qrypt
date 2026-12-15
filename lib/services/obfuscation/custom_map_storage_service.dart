@@ -1,19 +1,25 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:qrypt/models/custom_obfuscation_profile.dart';
-import 'package:qrypt/resources/obfuscation/v2_map_pools.dart';
-import 'package:qrypt/services/obfuscation/obfuscation_service.dart';
-import 'package:qrypt/services/secure_storage_config.dart';
-import 'package:qrypt/services/tag_manager.dart';
+import '../../models/custom_obfuscation_profile.dart';
+import '../../resources/obfuscation/v2_map_pools.dart';
+import '../core_logger.dart';
+import '../storage/key_value_store.dart';
+import '../tag_manager.dart';
+import 'obfuscation_service.dart';
 
 class CustomMapStorageService {
   CustomMapStorageService._();
 
   static final CustomMapStorageService instance = CustomMapStorageService._();
 
-  static const FlutterSecureStorage _storage = qryptSecureStorage;
+  KeyValueStore _storage = defaultKeyValueStore;
   static const String _storageKey = 'custom_v2_obfuscation_profiles';
+
+  /// Overrides the backing [KeyValueStore] (pass `null` to restore
+  /// [defaultKeyValueStore]).
+  void setStorage(KeyValueStore? store) {
+    _storage = store ?? defaultKeyValueStore;
+    _initialized = false;
+  }
 
   List<CustomObfuscationProfile> _cachedProfiles = [];
   bool _initialized = false;
@@ -65,7 +71,7 @@ class CustomMapStorageService {
       TagManager.updateCustomTags(_cachedProfiles);
       return profiles;
     } catch (e) {
-      debugPrint('Error loading custom obfuscation profiles: $e');
+      qryptLog('Error loading custom obfuscation profiles: $e');
       _cachedProfiles = [];
       _initialized = true;
       _loadFailed = true;
@@ -204,7 +210,7 @@ class CustomMapStorageService {
             );
             imported.add(saved);
           } catch (e) {
-            debugPrint('Skipping invalid map in bundle: $e');
+            qryptLog('Skipping invalid map in bundle: $e');
           }
         }
       }

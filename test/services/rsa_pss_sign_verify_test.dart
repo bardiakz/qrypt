@@ -9,7 +9,7 @@ import 'package:qrypt/models/compression_method.dart';
 import 'package:qrypt/models/encryption_method.dart';
 import 'package:qrypt/models/obfuscation_method.dart';
 import 'package:qrypt/models/sign_method.dart';
-import 'package:qrypt/services/input_handler.dart';
+import 'package:qrypt/pages/widgets/flutter_input_handler.dart';
 import 'package:qrypt/services/obfuscate.dart';
 import 'package:qrypt/services/rsa/rsa_key_service.dart';
 import 'package:qrypt/services/tag_manager.dart';
@@ -43,7 +43,7 @@ void main() {
 
   group('InputHandler.handleVerify RSA-PSS fail-closed tests', () {
     testWidgets('throws when RSA public key is missing', (tester) async {
-      final ih = InputHandler();
+      final ih = FlutterInputHandler();
       final qrypt = Qrypt(
         text: 'dummy_payload',
         sign: SignMethod.rsaPss,
@@ -76,7 +76,7 @@ void main() {
     testWidgets('throws when signature verification fails (tampered package)', (
       tester,
     ) async {
-      final ih = InputHandler();
+      final ih = FlutterInputHandler();
       final rsa = RSAKeyService();
       final keyPair = await rsa.generateKeyPair('test_verify_pair');
 
@@ -128,7 +128,7 @@ void main() {
     testWidgets('succeeds and extracts payload when signature is valid', (
       tester,
     ) async {
-      final ih = InputHandler();
+      final ih = FlutterInputHandler();
       final rsa = RSAKeyService();
       final keyPair = await rsa.generateKeyPair('test_valid_pair');
 
@@ -178,7 +178,7 @@ void main() {
       );
       final context = tester.element(find.byKey(const Key('target')));
 
-      final ih = InputHandler();
+      final ih = FlutterInputHandler();
       final rsa = RSAKeyService();
       final signKeyPair = await rsa.generateKeyPair('pipeline_sign_key');
 
@@ -227,7 +227,7 @@ void main() {
       );
       final context = tester.element(find.byKey(const Key('target')));
 
-      final ih = InputHandler();
+      final ih = FlutterInputHandler();
       final rsa = RSAKeyService();
       final senderKeyPair = await rsa.generateKeyPair('rsa_sign_sender');
       final receiverKeyPair = await rsa.generateKeyPair('rsa_sign_receiver');

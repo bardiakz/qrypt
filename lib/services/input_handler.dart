@@ -1,15 +1,12 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
-
 import '../models/Qrypt.dart';
 import '../models/encryption_method.dart';
 import '../models/kem_key_pair.dart';
 import '../models/obfuscation_method.dart';
 import '../models/sign_method.dart';
-import '../pages/widgets/flutter_pipeline_prompt_delegate.dart';
 import 'aes/aes_key_storage_service.dart';
+import 'core_logger.dart';
 import 'obfuscation/obfuscation_service.dart';
 import 'pipeline/compression_stage.dart';
 import 'pipeline/crypto_stage.dart';
@@ -17,51 +14,33 @@ import 'pipeline/pipeline_prompt_delegate.dart';
 import 'pipeline/signature_stage.dart';
 import 'tag_manager.dart';
 
-/// Orchestrates Qrypt's forward (compress -> encrypt -> sign -> tag -> obfuscate)
-/// and reverse (deobfuscate/tag -> verify -> decrypt -> decompress) pipelines.
+/// Pure-Dart orchestrator for Qrypt's forward
+/// (compress -> encrypt -> sign -> tag -> obfuscate) and reverse
+/// (deobfuscate/tag -> verify -> decrypt -> decompress) pipelines.
 ///
-/// Interactive prompts and status banners are delegated through
-/// [PipelinePromptDelegate] so callers can run fully headless or inject custom
-/// delegates in tests while retaining backward-compatible [BuildContext] entry
-/// points for Flutter UI callers.
+/// Interactive prompts and status notifications are delegated through
+/// [PipelinePromptDelegate] so callers can run fully headless or plug in a
+/// UI delegate (such as `FlutterPipelinePromptDelegate` in the Flutter app).
 class InputHandler {
-  final AesKeyStorageService _aesKeyStorage;
   final PipelinePromptDelegate? _defaultPromptDelegate;
-  final PipelinePromptDelegate Function(BuildContext context)?
-      _promptDelegateFactory;
   final CompressionStage _compressionStage;
   final CryptoStage _cryptoStage;
   final SignatureStage _signatureStage;
 
   InputHandler({
-    AesKeyStorageService aesKeyStorage = const AesKeyStorageService(),
+    AesKeyStorageService? aesKeyStorage,
     PipelinePromptDelegate? promptDelegate,
-    PipelinePromptDelegate Function(BuildContext context)?
-        promptDelegateFactory,
     CompressionStage compressionStage = const CompressionStage(),
     CryptoStage? cryptoStage,
     SignatureStage signatureStage = const SignatureStage(),
-  })  : _aesKeyStorage = aesKeyStorage,
-        _defaultPromptDelegate = promptDelegate,
-        _promptDelegateFactory = promptDelegateFactory,
+  })  : _defaultPromptDelegate = promptDelegate,
         _compressionStage = compressionStage,
-        _cryptoStage = cryptoStage ?? CryptoStage(aesKeyStorage: aesKeyStorage),
+        _cryptoStage = cryptoStage ??
+            CryptoStage(aesKeyStorage: aesKeyStorage ?? AesKeyStorageService()),
         _signatureStage = signatureStage;
 
-  PipelinePromptDelegate? _resolveDelegate(
-    BuildContext? context, [
-    PipelinePromptDelegate? override,
-  ]) {
-    if (override != null) return override;
-    if (_defaultPromptDelegate != null) return _defaultPromptDelegate;
-    if (context != null) {
-      return _promptDelegateFactory?.call(context) ??
-          FlutterPipelinePromptDelegate(
-            context,
-            aesKeyStorage: _aesKeyStorage,
-          );
-    }
-    return null;
+  PipelinePromptDelegate? _resolveDelegate([PipelinePromptDelegate? override]) {
+    return override ?? _defaultPromptDelegate;
   }
 
   void _ensureInteractiveHostAvailable(PipelinePromptDelegate? delegate) {
@@ -117,23 +96,35 @@ class InputHandler {
     return qrypt;
   }
 
-  Future<Qrypt> handleVerify(Qrypt qrypt, [BuildContext? context]) =>
-      handleVerifyWithDelegate(qrypt, _resolveDelegate(context));
+  Future<Qrypt> handleVerify(
+    Qrypt qrypt, [
+    PipelinePromptDelegate? promptDelegate,
+  ]) =>
+      handleVerifyWithDelegate(qrypt, _resolveDelegate(promptDelegate));
 
   Future<Qrypt> handleVerifyWithDelegate(
     Qrypt qrypt, [
     PipelinePromptDelegate? promptDelegate,
   ]) =>
-      _signatureStage.verify(qrypt, promptDelegate: promptDelegate);
+      _signatureStage.verify(
+        qrypt,
+        promptDelegate: _resolveDelegate(promptDelegate),
+      );
 
-  Future<Qrypt> handleDecrypt(Qrypt qrypt, [BuildContext? buildContext]) =>
-      handleDecryptWithDelegate(qrypt, _resolveDelegate(buildContext));
+  Future<Qrypt> handleDecrypt(
+    Qrypt qrypt, [
+    PipelinePromptDelegate? promptDelegate,
+  ]) =>
+      handleDecryptWithDelegate(qrypt, _resolveDelegate(promptDelegate));
 
   Future<Qrypt> handleDecryptWithDelegate(
     Qrypt qrypt, [
     PipelinePromptDelegate? promptDelegate,
   ]) =>
-      _cryptoStage.decryptPayload(qrypt, promptDelegate: promptDelegate);
+      _cryptoStage.decryptPayload(
+        qrypt,
+        promptDelegate: _resolveDelegate(promptDelegate),
+      );
 
   Qrypt handleDeCompression(Qrypt qrypt) => _compressionStage.decompress(qrypt);
 
@@ -150,14 +141,14 @@ class InputHandler {
   }
 
   Future<Qrypt> handleDeProcess(
-    BuildContext? context,
+    PipelinePromptDelegate? promptDelegate,
     Qrypt qrypt,
     bool useTag,
   ) =>
       handleDeProcessWithDelegate(
         qrypt,
         useTag,
-        promptDelegate: _resolveDelegate(context),
+        promptDelegate: _resolveDelegate(promptDelegate),
       );
 
   Future<Qrypt> handleDeProcessWithDelegate(
@@ -201,11 +192,11 @@ class InputHandler {
   ) async {
     final tag = TagManager.matchedTag(qrypt.text);
     if (tag != null) {
-      if (kDebugMode) {
+      if (kQryptDebugMode) {
         print('tag is $tag');
       }
       qrypt.text = qrypt.text.substring(tag.length);
-      if (kDebugMode) {
+      if (kQryptDebugMode) {
         print('tag removed text: ${qrypt.text}');
       }
       final methods = TagManager.getMethodsFromTag(tag);
@@ -221,7 +212,7 @@ class InputHandler {
     if (customMatch != null) {
       final matchedTag = customMatch.tag;
       final details = customMatch.match;
-      if (kDebugMode) {
+      if (kQryptDebugMode) {
         print(
           'custom tag matched: $matchedTag (map: ${details.profile.name})',
         );

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../models/aes_key.dart';
 import '../../../resources/global_resources.dart';
 import '../../../services/aes/aes_key_storage_service.dart';
-import '../../../services/memory_wiper.dart';
+import '../flutter_memory_wiper.dart';
 
 /// Prompts the user to choose a saved AES key (preselecting the last-used key
 /// or the sole saved key when available) or enter a custom AES key manually.
@@ -74,7 +74,7 @@ class _CustomAesKeyPromptDialogState extends State<CustomAesKeyPromptDialog> {
 
   @override
   void dispose() {
-    MemoryWiper.wipeTextController(_keyController);
+    FlutterMemoryWiper.wipeTextController(_keyController);
     _keyController.dispose();
     _undoController.dispose();
     super.dispose();

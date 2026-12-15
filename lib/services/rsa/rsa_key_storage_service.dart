@@ -1,15 +1,14 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:convert';
 import '../../models/rsa_key_pair.dart';
-import '../secure_storage_config.dart';
+import '../core_logger.dart';
+import '../storage/key_value_store.dart';
 
 class RSAKeyStorageService {
-  final FlutterSecureStorage _storage;
+  final KeyValueStore _storage;
   static const String _keyPairsKey = 'rsa_key_pairs';
 
   const RSAKeyStorageService({
-    FlutterSecureStorage storage = qryptSecureStorage,
+    KeyValueStore storage = defaultKeyValueStore,
   }) : _storage = storage;
 
   /// Strictly reads stored RSA key pairs, throwing on storage or JSON errors
@@ -37,7 +36,7 @@ class RSAKeyStorageService {
     try {
       return await _readKeyPairsStrict();
     } catch (e) {
-      debugPrint('Error loading key pairs: $e');
+      qryptLog('Error loading key pairs: $e');
       return [];
     }
   }
@@ -49,7 +48,7 @@ class RSAKeyStorageService {
       keyPairs.add(keyPair);
       await _saveKeyPairsList(keyPairs);
     } catch (e) {
-      debugPrint('Error saving key pair: $e');
+      qryptLog('Error saving key pair: $e');
       rethrow;
     }
   }
@@ -61,7 +60,7 @@ class RSAKeyStorageService {
       keyPairs.removeWhere((kp) => kp.id == id);
       await _saveKeyPairsList(keyPairs);
     } catch (e) {
-      debugPrint('Error deleting key pair: $e');
+      qryptLog('Error deleting key pair: $e');
       rethrow;
     }
   }
@@ -79,7 +78,7 @@ class RSAKeyStorageService {
         throw Exception('Key pair with ID ${updatedKeyPair.id} not found');
       }
     } catch (e) {
-      debugPrint('Error updating key pair: $e');
+      qryptLog('Error updating key pair: $e');
       rethrow;
     }
   }
@@ -93,7 +92,7 @@ class RSAKeyStorageService {
         orElse: () => throw StateError('Key pair not found'),
       );
     } catch (e) {
-      debugPrint('Error getting key pair by ID: $e');
+      qryptLog('Error getting key pair by ID: $e');
       return null;
     }
   }
@@ -114,7 +113,7 @@ class RSAKeyStorageService {
       final keyPairs = await getKeyPairs();
       return keyPairs.length;
     } catch (e) {
-      debugPrint('Error getting key pairs count: $e');
+      qryptLog('Error getting key pairs count: $e');
       return 0;
     }
   }
@@ -125,7 +124,7 @@ class RSAKeyStorageService {
       final keyPairs = await getKeyPairs();
       return keyPairs.any((kp) => kp.name.toLowerCase() == name.toLowerCase());
     } catch (e) {
-      debugPrint('Error checking key pair name: $e');
+      qryptLog('Error checking key pair name: $e');
       return false;
     }
   }
@@ -140,7 +139,7 @@ class RSAKeyStorageService {
           )
           .toList();
     } catch (e) {
-      debugPrint('Error searching key pairs: $e');
+      qryptLog('Error searching key pairs: $e');
       return [];
     }
   }
@@ -158,8 +157,8 @@ class RSAKeyStorageService {
       );
       return keyPairs;
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Error sorting key pairs: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Error sorting key pairs: $e');
       }
       return [];
     }
@@ -170,8 +169,8 @@ class RSAKeyStorageService {
     try {
       await _storage.delete(key: _keyPairsKey);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Error clearing key pairs: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Error clearing key pairs: $e');
       }
       rethrow;
     }
@@ -183,8 +182,8 @@ class RSAKeyStorageService {
       final keyPairs = await _readKeyPairsStrict();
       return jsonEncode(keyPairs.map((kp) => kp.toJson()).toList());
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Error exporting key pairs: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Error exporting key pairs: $e');
       }
       rethrow;
     }
@@ -214,7 +213,7 @@ class RSAKeyStorageService {
 
       await _saveKeyPairsList(finalKeyPairs);
     } catch (e) {
-      debugPrint('Error importing key pairs: $e');
+      qryptLog('Error importing key pairs: $e');
       rethrow;
     }
   }
@@ -227,7 +226,7 @@ class RSAKeyStorageService {
       );
       await _storage.write(key: _keyPairsKey, value: keyPairsJson);
     } catch (e) {
-      debugPrint('Error saving key pairs list: $e');
+      qryptLog('Error saving key pairs list: $e');
 
       rethrow;
     }
@@ -249,7 +248,7 @@ class RSAKeyStorageService {
             : keyPairsJson.length ~/ keyPairs.length,
       };
     } catch (e) {
-      debugPrint('Error getting storage info: $e');
+      qryptLog('Error getting storage info: $e');
       return {
         'keyPairsCount': 0,
         'approximateStorageSize': 0,

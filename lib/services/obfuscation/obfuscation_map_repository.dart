@@ -1,19 +1,25 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
-import 'package:qrypt/models/obfuscation_profile.dart';
-import 'package:qrypt/resources/obfuscation/built_in_obfuscation_maps.dart';
-import 'package:qrypt/services/secure_storage_config.dart';
+import '../../models/obfuscation_method.dart';
+import '../../models/obfuscation_profile.dart';
+import '../../resources/obfuscation/built_in_obfuscation_maps.dart';
+import '../core_logger.dart';
+import '../storage/key_value_store.dart';
 
 class ObfuscationMapRepository {
   ObfuscationMapRepository._();
 
   static final ObfuscationMapRepository instance = ObfuscationMapRepository._();
 
-  static const FlutterSecureStorage _storage = qryptSecureStorage;
+  KeyValueStore _storage = defaultKeyValueStore;
   static const String _customProfilesKey = 'custom_obfuscation_profiles_v1';
+
+  /// Overrides the backing [KeyValueStore] (pass `null` to restore
+  /// [defaultKeyValueStore]).
+  void setStorage(KeyValueStore? store) {
+    _storage = store ?? defaultKeyValueStore;
+    _initialized = false;
+  }
 
   final Map<ObfuscationMethod, Map<String, String>> _resolvedMaps =
       <ObfuscationMethod, Map<String, String>>{};
@@ -43,7 +49,7 @@ class ObfuscationMapRepository {
           _resolvedMaps[method] = sanitized;
         }
       } catch (e) {
-        debugPrint('Invalid custom obfuscation profile "${profile.id}": $e');
+        qryptLog('Invalid custom obfuscation profile "${profile.id}": $e');
       }
     }
 
@@ -218,7 +224,7 @@ class ObfuscationMapRepository {
     try {
       return await _readCustomProfilesStrict();
     } catch (e) {
-      debugPrint('Failed to read custom obfuscation profiles: $e');
+      qryptLog('Failed to read custom obfuscation profiles: $e');
       return <ObfuscationProfile>[];
     }
   }

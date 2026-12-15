@@ -24,6 +24,7 @@ import 'package:qrypt/services/obfuscation/obfuscation_map_repository.dart';
 import 'package:qrypt/services/oqs_bridge.dart' as bridge;
 import 'package:qrypt/services/rsa/rsa_key_service.dart';
 import 'package:qrypt/services/rsa/rsa_key_storage_service.dart';
+import 'package:qrypt/services/storage/default_key_value_store_flutter.dart';
 import 'package:qrypt/services/tag_manager.dart';
 
 void main() {
@@ -375,7 +376,9 @@ void main() {
     test('AesKeyStorageService throws and preserves raw entry on corrupt JSON', () async {
       FlutterSecureStorage.setMockInitialValues({'aes_keys': corruptJson});
       const storage = FlutterSecureStorage();
-      const aesStorage = AesKeyStorageService(storage: storage);
+      const aesStorage = AesKeyStorageService(
+        storage: FlutterSecureKeyValueStore(storage),
+      );
 
       final newKey = AESKey(
         id: 'new-id',
@@ -393,7 +396,9 @@ void main() {
     test('RSAKeyStorageService throws and preserves raw entry on corrupt JSON', () async {
       FlutterSecureStorage.setMockInitialValues({'rsa_key_pairs': corruptJson});
       const storage = FlutterSecureStorage();
-      const rsaStorage = RSAKeyStorageService(storage: storage);
+      const rsaStorage = RSAKeyStorageService(
+        storage: FlutterSecureKeyValueStore(storage),
+      );
 
       await expectLater(
         () => rsaStorage.saveKeyPair(rsaKeyPair),
@@ -413,7 +418,9 @@ void main() {
     test('KemKeyStorageService throws and preserves raw entry on corrupt JSON', () async {
       FlutterSecureStorage.setMockInitialValues({'kem_key_pairs': corruptJson});
       const storage = FlutterSecureStorage();
-      const kemStorage = KemKeyStorageService(storage: storage);
+      const kemStorage = KemKeyStorageService(
+        storage: FlutterSecureKeyValueStore(storage),
+      );
 
       final kp = QryptKEMKeyPair.create(
         name: 'KEM-Test',
@@ -435,7 +442,9 @@ void main() {
         'mldsa_key_pairs': corruptJson,
       });
       const storage = FlutterSecureStorage();
-      const dsaStorage = MlDsaKeyStorageService(storage: storage);
+      const dsaStorage = MlDsaKeyStorageService(
+        storage: FlutterSecureKeyValueStore(storage),
+      );
 
       final kp = QryptMLDSAKeyPair.fromComponents(
         name: 'DSA-Test',

@@ -7,7 +7,7 @@ import 'package:qrypt/models/compression_method.dart';
 import 'package:qrypt/models/encryption_method.dart';
 import 'package:qrypt/models/obfuscation_method.dart';
 import 'package:qrypt/models/sign_method.dart';
-import 'package:qrypt/services/input_handler.dart';
+import 'package:qrypt/pages/widgets/flutter_input_handler.dart';
 import 'package:qrypt/services/ml_dsa/ml_dsa_key_service.dart';
 
 void main() {
@@ -20,7 +20,7 @@ void main() {
 
   group('InputHandler.handleVerify ML-DSA tests', () {
     testWidgets('throws when public key is missing', (tester) async {
-      final ih = InputHandler();
+      final ih = FlutterInputHandler();
       final qrypt = Qrypt(
         text: 'dummy_payload',
         sign: SignMethod.mlDsa,
@@ -53,7 +53,7 @@ void main() {
     testWidgets('throws when signature verification fails (tampered package)', (
       tester,
     ) async {
-      final ih = InputHandler();
+      final ih = FlutterInputHandler();
       final dsa = MlDsaKeyService();
       final sig = Signature.create('ML-DSA-65');
       final keyPair = sig.generateKeyPair();
@@ -104,7 +104,7 @@ void main() {
     testWidgets('succeeds and extracts payload when signature is valid', (
       tester,
     ) async {
-      final ih = InputHandler();
+      final ih = FlutterInputHandler();
       final dsa = MlDsaKeyService();
       final sig = Signature.create('ML-DSA-65');
       final keyPair = sig.generateKeyPair();

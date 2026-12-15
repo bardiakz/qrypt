@@ -1,16 +1,15 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:convert';
 
 import '../../models/kem_key_pair.dart';
-import '../secure_storage_config.dart';
+import '../core_logger.dart';
+import '../storage/key_value_store.dart';
 
 class KemKeyStorageService {
-  final FlutterSecureStorage _storage;
+  final KeyValueStore _storage;
   static const String _keyPairsKey = 'kem_key_pairs';
 
   const KemKeyStorageService({
-    FlutterSecureStorage storage = qryptSecureStorage,
+    KeyValueStore storage = defaultKeyValueStore,
   }) : _storage = storage;
 
   /// Strictly reads stored KEM key pairs, throwing on storage or JSON errors
@@ -39,7 +38,7 @@ class KemKeyStorageService {
     try {
       return await _readKeyPairsStrict();
     } catch (e) {
-      debugPrint('Error loading key pairs: $e');
+      qryptLog('Error loading key pairs: $e');
       return [];
     }
   }
@@ -51,7 +50,7 @@ class KemKeyStorageService {
       keyPairs.add(keyPair);
       await _saveKeyPairsList(keyPairs);
     } catch (e) {
-      debugPrint('Error saving key pair: $e');
+      qryptLog('Error saving key pair: $e');
       rethrow;
     }
   }
@@ -63,7 +62,7 @@ class KemKeyStorageService {
       keyPairs.removeWhere((kp) => kp.id == id);
       await _saveKeyPairsList(keyPairs);
     } catch (e) {
-      debugPrint('Error deleting key pair: $e');
+      qryptLog('Error deleting key pair: $e');
       rethrow;
     }
   }
@@ -81,7 +80,7 @@ class KemKeyStorageService {
         throw Exception('Key pair with ID ${updatedKeyPair.id} not found');
       }
     } catch (e) {
-      debugPrint('Error updating key pair: $e');
+      qryptLog('Error updating key pair: $e');
       rethrow;
     }
   }
@@ -95,7 +94,7 @@ class KemKeyStorageService {
         orElse: () => throw StateError('Key pair not found'),
       );
     } catch (e) {
-      debugPrint('Error getting key pair by ID: $e');
+      qryptLog('Error getting key pair by ID: $e');
       return null;
     }
   }
@@ -106,7 +105,7 @@ class KemKeyStorageService {
       final keyPairs = await getKeyPairs();
       return keyPairs.any((kp) => kp.name.toLowerCase() == name.toLowerCase());
     } catch (e) {
-      debugPrint('Error checking key pair name: $e');
+      qryptLog('Error checking key pair name: $e');
       return false;
     }
   }
@@ -121,7 +120,7 @@ class KemKeyStorageService {
           )
           .toList();
     } catch (e) {
-      debugPrint('Error searching key pairs: $e');
+      qryptLog('Error searching key pairs: $e');
       return [];
     }
   }
@@ -134,8 +133,8 @@ class KemKeyStorageService {
       );
       await _storage.write(key: _keyPairsKey, value: keyPairsJson);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Error saving key pairs list: $e');
+      if (kQryptDebugMode) {
+        qryptLog('Error saving key pairs list: $e');
       }
       rethrow;
     }

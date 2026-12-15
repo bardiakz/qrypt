@@ -1,6 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+
+import '../core_logger.dart';
 
 import '../../models/Qrypt.dart';
 import '../../models/compression_method.dart';
@@ -57,8 +59,8 @@ class CompressionStage {
         '${(e.maxBytes / (1024 * 1024)).toStringAsFixed(0)} MB.',
       );
     } on FormatException catch (e) {
-      if (kDebugMode) {
-        debugPrint(
+      if (kQryptDebugMode) {
+        qryptLog(
           'Decompression failed (${compMethod.name}, '
           '${previousBytes.length} input bytes): ${e.message}',
         );
@@ -89,8 +91,8 @@ class CompressionStage {
     try {
       qrypt.text = utf8.decode(plaintextBytes);
     } on FormatException catch (e) {
-      if (kDebugMode) {
-        debugPrint(
+      if (kQryptDebugMode) {
+        qryptLog(
           'UTF-8 decode failed after ${compMethod.name} decompression: $e',
         );
       }

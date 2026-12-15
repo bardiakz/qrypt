@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:encrypt/encrypt.dart' as encrypt;
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+import 'core_logger.dart';
 import '../models/encryption_method.dart';
 
 /// Converts any stored or entered key string into an encrypt.Key.
@@ -136,7 +137,7 @@ class Aes extends Encryption {
 
       return decrypted;
     } catch (e) {
-      debugPrint('GCM decryption failed: $e');
+      qryptLog('GCM decryption failed: $e');
       return null;
     }
   }

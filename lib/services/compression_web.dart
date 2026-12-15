@@ -78,8 +78,11 @@ class Compression {
 
   static String getExecutableDir() => '';
 
-  static void setNativeLibPaths() {
-    // Native es_compression libraries are not loaded on Flutter Web.
+  static void setNativeLibPaths({
+    String? basePath,
+    List<String> extraSearchPaths = const [],
+  }) {
+    // Native es_compression libraries are not loaded on Web.
   }
 }
 

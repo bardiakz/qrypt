@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'core_logger.dart';
 import 'package:qrypt/models/Qrypt.dart';
 import 'package:qrypt/models/custom_obfuscation_profile.dart';
 
@@ -82,7 +82,7 @@ class TagManager {
             if (clash != null) {
               // 24-bit hashes + a custom map can collide. Keep the first,
               // never guess silently.
-              debugPrint(
+              qryptLog(
                 'TagManager: tag clash for "$tag": '
                 '${clash.obfuscation.name} vs ${obf.name}; keeping first.',
               );
@@ -100,12 +100,12 @@ class TagManager {
     }
     _longestFirst = _byTag.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
-    if (kDebugMode) {
+    if (kQryptDebugMode) {
       final conflicts = findPrefixConflicts();
       if (conflicts.isNotEmpty) {
-        debugPrint('TagManager: ${conflicts.length} tag prefix conflicts');
+        qryptLog('TagManager: ${conflicts.length} tag prefix conflicts');
       }
-      debugPrint('Loaded ${_byTag.length} tag combinations');
+      qryptLog('Loaded ${_byTag.length} tag combinations');
     }
   }
 

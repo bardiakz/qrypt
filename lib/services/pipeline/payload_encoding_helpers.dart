@@ -1,6 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+
+import '../core_logger.dart';
 
 import '../../models/Qrypt.dart';
 import '../../models/encryption_method.dart';
@@ -30,8 +32,8 @@ Uint8List hexToBytes(
       bytes.add(int.parse(hexByte, radix: 16));
     }
   } catch (e) {
-    if (kDebugMode && debugLabel != null) {
-      debugPrint('$debugLabel: $e');
+    if (kQryptDebugMode && debugLabel != null) {
+      qryptLog('$debugLabel: $e');
     }
     throw FormatException(errorMessage);
   }
@@ -67,8 +69,8 @@ Uint8List extractSignableMessageBytes(
     try {
       return utf8.encode(qrypt.text);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('$utf8ErrorLogPrefix: $e');
+      if (kQryptDebugMode) {
+        qryptLog('$utf8ErrorLogPrefix: $e');
       }
       throw Exception('Invalid data for signing');
     }
@@ -122,7 +124,7 @@ String decodeSignedPackageJson(
       }
       return utf8.decode(bytes);
     } catch (e) {
-      if (kDebugMode) {
+      if (kQryptDebugMode) {
         print('$hexErrorLogPrefix: $e');
       }
       throw FormatException('Invalid format in verification: $e');
@@ -131,7 +133,7 @@ String decodeSignedPackageJson(
     try {
       return utf8.decode(qrypt.text.codeUnits);
     } catch (e) {
-      if (kDebugMode) {
+      if (kQryptDebugMode) {
         print('$base64Utf8ErrorLogPrefix: $e');
       }
       throw Exception('Invalid data in verification');
@@ -140,7 +142,7 @@ String decodeSignedPackageJson(
     try {
       return utf8.decode(base64Decode(qrypt.text));
     } catch (e) {
-      if (kDebugMode) {
+      if (kQryptDebugMode) {
         print('$otherErrorLogPrefix: $e');
       }
       throw Exception('Invalid data in verification');

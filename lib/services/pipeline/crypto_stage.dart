@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:encrypt/encrypt.dart' as encrypt;
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+
+import '../core_logger.dart';
 
 import '../../models/Qrypt.dart';
 import '../../models/encryption_method.dart';
@@ -122,7 +124,7 @@ class CryptoStage {
         } on RsaPayloadTooLargeException {
           rethrow;
         } catch (e) {
-          if (kDebugMode) {
+          if (kQryptDebugMode) {
             print('RSA encryption failed: $e');
           }
           throw Exception('RSA encryption failed: $e');
@@ -175,7 +177,7 @@ class CryptoStage {
 
           return qrypt;
         } catch (e) {
-          if (kDebugMode) {
+          if (kQryptDebugMode) {
             print('RSA+Sign encryption failed: $e');
           }
           throw Exception('RSA+Sign encryption failed: $e');
@@ -229,7 +231,7 @@ class CryptoStage {
     PipelinePromptDelegate? promptDelegate,
   }) async {
     if (qrypt.text == 'BINARY_DATA_PLACEHOLDER') {
-      if (kDebugMode) {
+      if (kQryptDebugMode) {
         print(
           'Decrypt - Using data from DSA verification, length: ${qrypt.deCompressedText.length}',
         );
@@ -291,7 +293,7 @@ class CryptoStage {
           qrypt.deCompressedText = base64.decode(decryptedResult);
           return qrypt;
         } catch (e) {
-          if (kDebugMode) {
+          if (kQryptDebugMode) {
             print('RSA decryption failed: $e');
           }
           throw Exception('RSA decryption failed: $e');
@@ -324,7 +326,7 @@ class CryptoStage {
               );
               rsaInputText = utf8.decode(bytes);
             } catch (e) {
-              if (kDebugMode) {
+              if (kQryptDebugMode) {
                 print(
                   'Hex parsing or UTF8 decode error in RSA+Sign decrypt: $e',
                 );
@@ -339,7 +341,7 @@ class CryptoStage {
             try {
               rsaInputText = utf8.decode(base64.decode(qrypt.text));
             } catch (e) {
-              if (kDebugMode) {
+              if (kQryptDebugMode) {
                 print('Base64 or UTF8 decode error in RSA+Sign decrypt: $e');
               }
               throw Exception('Invalid data in RSA+Sign decryption');
@@ -379,7 +381,7 @@ class CryptoStage {
             );
           }
 
-          if (kDebugMode) {
+          if (kQryptDebugMode) {
             print('Signature verification successful ✓');
           }
           promptDelegate?.showStatusMessage(
@@ -389,7 +391,7 @@ class CryptoStage {
           qrypt.deCompressedText = base64.decode(originalData);
           return qrypt;
         } catch (e) {
-          if (kDebugMode) {
+          if (kQryptDebugMode) {
             print('RSA+Sign decryption failed: $e');
           }
           throw Exception('RSA+Sign decryption failed: $e');
@@ -462,7 +464,7 @@ class CryptoStage {
           qrypt.deCompressedText = Uint8List.fromList(utf8.encode(qrypt.text));
           return qrypt;
         } catch (e) {
-          if (kDebugMode) {
+          if (kQryptDebugMode) {
             print('ML-KEM decapsulation failed: $e');
           }
           throw Exception('ML-KEM decapsulation failed: $e');
@@ -485,7 +487,7 @@ class CryptoStage {
   Future<Qrypt> decapsulateKem(Qrypt krypt, QryptKEMKeyPair keyPair) async {
     final kem = KemKeyService();
     final uint8Ciphertext = base64Decode(krypt.inputCiphertext);
-    debugPrint(keyPair.secretKey.length.toString());
+    qryptLog(keyPair.secretKey.length.toString());
     final sharedSecret = kem.decapsulateWithSecretKey(
       uint8Ciphertext,
       keyPair.secretKey,
@@ -554,7 +556,7 @@ class CryptoStage {
               qrypt.deCompressedText = decryptedData;
               qrypt.customKey = savedKey.key;
               qrypt.useCustomKey = true;
-              if (kDebugMode) {
+              if (kQryptDebugMode) {
                 print(
                   '✓ Decryption successful with saved key: ${savedKey.name}',
                 );
@@ -566,7 +568,7 @@ class CryptoStage {
           }
         }
       } catch (e) {
-        if (kDebugMode) {
+        if (kQryptDebugMode) {
           print(
             'Trial decryption against saved keys encountered error: $e',
           );
@@ -623,7 +625,7 @@ class CryptoStage {
     encrypt.Key key,
   ) {
     try {
-      if (kDebugMode) {
+      if (kQryptDebugMode) {
         print('Attempting AES decryption with method: $method');
         print('Ciphertext length: ${ciphertext.length}');
         print('IV length: ${iv.length}');
@@ -641,7 +643,7 @@ class CryptoStage {
         case EncryptionMethod.aesGcm:
           final result = Aes.decryptAesGcm(ciphertext, iv, key);
           if (result == null) {
-            if (kDebugMode) {
+            if (kQryptDebugMode) {
               print(
                 'AES-GCM decryption returned null - likely authentication failure',
               );
@@ -651,13 +653,13 @@ class CryptoStage {
           return result is Uint8List ? result : Uint8List.fromList(result);
 
         default:
-          if (kDebugMode) {
+          if (kQryptDebugMode) {
             print('Invalid AES encryption method: $method');
           }
           throw Exception('Invalid AES encryption method: $method');
       }
     } catch (e) {
-      if (kDebugMode) {
+      if (kQryptDebugMode) {
         print('AES decryption error with method $method: $e');
       }
       return null;

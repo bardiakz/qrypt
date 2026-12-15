@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+import '../core_logger.dart';
 import 'package:qrypt/services/oqs_bridge.dart';
 import 'package:qrypt/models/kem_key_pair.dart';
 import 'package:qrypt/models/kyber_models.dart';
@@ -124,7 +125,7 @@ class KemKeyService {
       await saveKeyPair(qryptKeyPair);
       return qryptKeyPair;
     } catch (e) {
-      debugPrint('Error generating key pair: $e');
+      qryptLog('Error generating key pair: $e');
       rethrow;
     } finally {
       _isGenerating = false;
@@ -168,7 +169,7 @@ class KemKeyService {
       await saveKeyPair(qryptKeyPair);
       return qryptKeyPair;
     } catch (e) {
-      debugPrint('Error importing key pair: $e');
+      qryptLog('Error importing key pair: $e');
       rethrow;
     }
   }
@@ -207,7 +208,7 @@ class KemKeyService {
       // Verify the shared secrets match
       return _listsEqual(encapsulationResult.sharedSecret, decapsulatedSecret);
     } catch (e) {
-      debugPrint('Key validation error: $e');
+      qryptLog('Key validation error: $e');
       return false;
     } finally {
       if (needsDispose) {
@@ -240,7 +241,7 @@ class KemKeyService {
     try {
       return kemInstance.encapsulate(publicKey);
     } catch (e) {
-      debugPrint('Encapsulation error: $e');
+      qryptLog('Encapsulation error: $e');
       rethrow;
     } finally {
       if (needsDispose) {
@@ -258,7 +259,7 @@ class KemKeyService {
       }
       return encapsulateWithPublicKey(keyPair.publicKey);
     } catch (e) {
-      debugPrint('Encapsulation with stored key error: $e');
+      qryptLog('Encapsulation with stored key error: $e');
       rethrow;
     }
   }
@@ -292,7 +293,7 @@ class KemKeyService {
     try {
       return kemInstance.decapsulate(ciphertext, secretKey);
     } catch (e) {
-      debugPrint('Decapsulation error: $e');
+      qryptLog('Decapsulation error: $e');
       rethrow;
     } finally {
       if (needsDispose) {
@@ -313,7 +314,7 @@ class KemKeyService {
       }
       return decapsulateWithSecretKey(ciphertext, keyPair.secretKey);
     } catch (e) {
-      debugPrint('Decapsulation with stored key error: $e');
+      qryptLog('Decapsulation with stored key error: $e');
       rethrow;
     }
   }
@@ -387,7 +388,7 @@ class KemKeyService {
         'createdAt': keyPair.createdAt.toIso8601String(),
       };
     } catch (e) {
-      debugPrint('Error exporting key pair: $e');
+      qryptLog('Error exporting key pair: $e');
       rethrow;
     }
   }
@@ -416,7 +417,7 @@ class KemKeyService {
             : (totalPublicKeySize + totalSecretKeySize) ~/ keyPairs.length,
       };
     } catch (e) {
-      debugPrint('Error getting storage info: $e');
+      qryptLog('Error getting storage info: $e');
       return {
         'keyPairsCount': 0,
         'totalPublicKeySize': 0,
@@ -441,7 +442,7 @@ class KemKeyService {
       );
       return keyPairs;
     } catch (e) {
-      debugPrint('Error sorting key pairs: $e');
+      qryptLog('Error sorting key pairs: $e');
       return [];
     }
   }
@@ -491,7 +492,7 @@ class KemKeyService {
 
       return summary;
     } catch (e) {
-      debugPrint('Error getting algorithm summary: $e');
+      qryptLog('Error getting algorithm summary: $e');
       return {};
     }
   }
