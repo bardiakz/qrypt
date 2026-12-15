@@ -359,15 +359,7 @@ class EncryptionCoordinator {
         sign: request.selectedSign,
         useTag: request.useTagManually,
         customMap: resolveCustomMap(),
-        rsaKeyPair:
-            selectedKeyPair ??
-            RSAKeyPair(
-              id: 'n',
-              name: 'n',
-              publicKey: 'n',
-              privateKey: 'n',
-              createdAt: DateTime.now(),
-            ),
+        rsaKeyPair: selectedKeyPair ?? RSAKeyPair.empty,
         rsaReceiverPublicKey: rsaReceiversPublicKey,
       );
     } else {
