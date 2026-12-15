@@ -1752,16 +1752,16 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/oqs-4.3.0.tar.gz",
-        "sha256": "5bb146761ac389b73c772bed07f6bf9ea40f01a4dd87bdd9a5c1a57abcbfac0d",
+        "url": "https://pub.dev/api/archives/oqs-4.4.0.tar.gz",
+        "sha256": "3f37adcc13b85193e9c1ad043f4cc4e7d906b8fa9b6a3b79bb2abab527fc8b4f",
         "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/oqs-4.3.0"
+        "dest": ".pub-cache/hosted/pub.dev/oqs-4.4.0"
     },
     {
         "type": "inline",
-        "contents": "5bb146761ac389b73c772bed07f6bf9ea40f01a4dd87bdd9a5c1a57abcbfac0d",
+        "contents": "3f37adcc13b85193e9c1ad043f4cc4e7d906b8fa9b6a3b79bb2abab527fc8b4f",
         "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "oqs-4.3.0.sha256"
+        "dest-filename": "oqs-4.4.0.sha256"
     },
     {
         "type": "archive",
