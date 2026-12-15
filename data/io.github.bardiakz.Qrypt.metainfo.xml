@@ -102,6 +102,14 @@
         <release version="4.4.9" date="2025-09-23" />
     </releases>
     <content_rating type="oars-1.1" />
+    <requires>
+        <display_length compare="ge">360</display_length>
+    </requires>
+    <recommends>
+        <control>keyboard</control>
+        <control>pointing</control>
+        <control>touch</control>
+    </recommends>
     <url type="homepage">https://github.com/bardiakz/qrypt</url>
     <url type="bugtracker">https://github.com/bardiakz/qrypt/issues</url>
     <url type="vcs-browser">https://github.com/bardiakz/qrypt</url>
