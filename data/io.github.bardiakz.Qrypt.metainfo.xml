@@ -110,6 +110,9 @@
         <control>pointing</control>
         <control>touch</control>
     </recommends>
+    <supports>
+        <internet>offline-only</internet>
+    </supports>
     <url type="homepage">https://github.com/bardiakz/qrypt</url>
     <url type="bugtracker">https://github.com/bardiakz/qrypt/issues</url>
     <url type="vcs-browser">https://github.com/bardiakz/qrypt</url>
