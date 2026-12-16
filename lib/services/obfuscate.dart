@@ -50,7 +50,14 @@ class Obfuscate {
     _setObfuscationFA2Map();
     _setObfuscationEN1Map();
     _setObfuscationEN2Map();
-    ObfuscationService.rebuild();
+    ObfuscationService.rebuild(
+      legacyMapOverrides: {
+        ObfuscationMethod.fa1: obfuscationFA1Map,
+        ObfuscationMethod.fa2: obfuscationFA2Map,
+        ObfuscationMethod.en1: obfuscationEN1Map,
+        ObfuscationMethod.en2: obfuscationEN2Map,
+      },
+    );
     TagManager.initializeTags();
   }
 

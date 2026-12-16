@@ -5,22 +5,22 @@ import '../models/encryption_method.dart';
 import '../models/kem_key_pair.dart';
 import '../models/obfuscation_method.dart';
 import '../models/sign_method.dart';
-import 'aes/aes_key_storage_service.dart';
 import 'core_logger.dart';
 import 'obfuscation/obfuscation_service.dart';
+import 'pipeline/aes_key_resolver.dart';
 import 'pipeline/compression_stage.dart';
 import 'pipeline/crypto_stage.dart';
 import 'pipeline/pipeline_prompt_delegate.dart';
 import 'pipeline/signature_stage.dart';
 import 'tag_manager.dart';
 
-/// Pure-Dart orchestrator for Qrypt's forward
+/// Pure-Dart stateless orchestrator for Qrypt's forward
 /// (compress -> encrypt -> sign -> tag -> obfuscate) and reverse
 /// (deobfuscate/tag -> verify -> decrypt -> decompress) pipelines.
 ///
 /// Interactive prompts and status notifications are delegated through
-/// [PipelinePromptDelegate] so callers can run fully headless or plug in a
-/// UI delegate (such as `FlutterPipelinePromptDelegate` in the Flutter app).
+/// [PipelinePromptDelegate], and optional saved-key AES-GCM trial decryption
+/// is delegated through [AesKeyResolver].
 class InputHandler {
   final PipelinePromptDelegate? _defaultPromptDelegate;
   final CompressionStage _compressionStage;
@@ -28,15 +28,15 @@ class InputHandler {
   final SignatureStage _signatureStage;
 
   InputHandler({
-    AesKeyStorageService? aesKeyStorage,
+    AesKeyResolver? aesKeyResolver,
     PipelinePromptDelegate? promptDelegate,
     CompressionStage compressionStage = const CompressionStage(),
     CryptoStage? cryptoStage,
     SignatureStage signatureStage = const SignatureStage(),
   })  : _defaultPromptDelegate = promptDelegate,
         _compressionStage = compressionStage,
-        _cryptoStage = cryptoStage ??
-            CryptoStage(aesKeyStorage: aesKeyStorage ?? AesKeyStorageService()),
+        _cryptoStage =
+            cryptoStage ?? CryptoStage(aesKeyResolver: aesKeyResolver),
         _signatureStage = signatureStage;
 
   PipelinePromptDelegate? _resolveDelegate([PipelinePromptDelegate? override]) {

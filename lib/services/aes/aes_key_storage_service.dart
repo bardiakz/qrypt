@@ -3,10 +3,11 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/aes_key.dart';
 import '../core_logger.dart';
+import '../pipeline/aes_key_resolver.dart';
 import '../storage/key_value_store.dart';
 import 'aes_key_utils.dart';
 
-class AesKeyStorageService {
+class AesKeyStorageService implements AesKeyResolver {
   final KeyValueStore _storage;
   static const String _keysKey = 'aes_keys';
   static const String _lastUsedKeyIdKey = 'aes_last_used_key_id';
@@ -30,6 +31,9 @@ class AesKeyStorageService {
         .map((json) => AESKey.fromJson(Map<String, dynamic>.from(json as Map)))
         .toList();
   }
+
+  @override
+  Future<List<AESKey>> getSavedKeys() => getKeys();
 
   /// Retrieves all stored AES keys
   Future<List<AESKey>> getKeys() async {
@@ -113,6 +117,7 @@ class AesKeyStorageService {
   }
 
   /// Gets the ID of the last successfully used AES key
+  @override
   Future<String?> getLastUsedKeyId() async {
     try {
       return await _storage.read(key: _lastUsedKeyIdKey);
@@ -123,6 +128,7 @@ class AesKeyStorageService {
   }
 
   /// Records the ID of the last successfully used AES key
+  @override
   Future<void> setLastUsedKeyId(String id) async {
     try {
       await _storage.write(key: _lastUsedKeyIdKey, value: id);

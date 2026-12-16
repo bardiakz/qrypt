@@ -4,42 +4,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:qrypt/qrypt_core.dart';
 
-/// Pure-Dart boundary guard & headless execution test for `qrypt_core`.
+/// Pure-Dart, stateless boundary guard & headless execution test for
+/// `qrypt_core`.
 ///
-/// Guarantees that every file in the core cryptographic/pipeline/storage/model
-/// surface remains 100% free of Flutter SDK, Riverpod, UI, and
-/// `flutter_secure_storage` imports so `qrypt_core` can be extracted into a
-/// standalone Dart package at any time.
+/// Guarantees that every file in the standalone `qrypt_core` surface remains
+/// 100% free of Flutter SDK, Riverpod, UI, and persistence/storage imports so
+/// `qrypt_core` can be published as a stateless Dart package (like `obfuscate`
+/// and `oqs`) for Flutter apps, `qrypt_cli`, and messaging applications.
 void main() {
-  group('qrypt_core pure-Dart import boundary', () {
+  group('qrypt_core pure-Dart & storage-free import boundary', () {
     final coreFiles = <String>[
       'lib/qrypt_core.dart',
       ..._listDartFiles('lib/models'),
       ..._listDartFiles('lib/resources/obfuscation'),
-      ..._listDartFiles('lib/services/aes'),
-      ..._listDartFiles('lib/services/rsa'),
-      ..._listDartFiles('lib/services/kem'),
-      ..._listDartFiles('lib/services/ml_dsa'),
-      ..._listDartFiles('lib/services/obfuscation'),
       ..._listDartFiles('lib/services/pipeline'),
+      'lib/services/aes/aes_key_utils.dart',
       'lib/services/aes_encryption.dart',
       'lib/services/compression.dart',
       'lib/services/compression_io.dart',
       'lib/services/compression_web.dart',
       'lib/services/core_logger.dart',
       'lib/services/crypto.dart',
-      'lib/services/encryption_coordinator.dart',
       'lib/services/input_handler.dart',
+      'lib/services/kem/kem_crypto_service.dart',
       'lib/services/memory_wiper.dart',
-      'lib/services/obfuscate.dart',
+      'lib/services/ml_dsa/ml_dsa_crypto_service.dart',
+      'lib/services/obfuscation/obfuscation_service.dart',
+      'lib/services/obfuscation/v2_map_generator.dart',
       'lib/services/oqs_bridge.dart',
       'lib/services/oqs_bridge_io.dart',
       'lib/services/oqs_bridge_stub.dart',
       'lib/services/oqs_loader.dart',
       'lib/services/oqs_loader_io.dart',
       'lib/services/oqs_loader_stub.dart',
-      'lib/services/storage/key_value_store.dart',
-      'lib/services/storage/default_key_value_store_stub.dart',
+      'lib/services/qrypt_core_init.dart',
+      'lib/services/rsa/rsa_crypto_service.dart',
       'lib/services/tag_manager.dart',
     ];
 
@@ -49,11 +48,15 @@ void main() {
       RegExp(r'''import\s+['"]package:flutter_secure_storage/'''),
       RegExp(r'''import\s+['"][^'"]*global_resources\.dart['"]'''),
       RegExp(r'''import\s+['"][^'"]*secure_storage_config\.dart['"]'''),
+      RegExp(r'''import\s+['"][^'"]*key_value_store\.dart['"]'''),
+      RegExp(r'''import\s+['"][^'"]*_storage_service\.dart['"]'''),
+      RegExp(r'''import\s+['"][^'"]*obfuscation_map_repository\.dart['"]'''),
+      RegExp(r'''import\s+['"][^'"]*encryption_coordinator\.dart['"]'''),
       RegExp(r'''import\s+['"][^'"]*/pages/'''),
       RegExp(r'''import\s+['"][^'"]*/providers/'''),
     ];
 
-    test('core surface contains zero Flutter, Riverpod, or UI imports', () {
+    test('core surface contains zero Flutter, Riverpod, UI, or storage imports', () {
       expect(coreFiles, isNotEmpty);
       final violations = <String>[];
 
@@ -77,71 +80,69 @@ void main() {
         violations,
         isEmpty,
         reason:
-            'Pure-Dart qrypt_core boundary violated:\n${violations.join('\n')}',
+            'Stateless pure-Dart qrypt_core boundary violated:\n${violations.join('\n')}',
       );
     });
   });
 
-  group('qrypt_core headless pure-Dart execution (InMemoryKeyValueStore)', () {
-    late InMemoryKeyValueStore store;
-
-    setUp(() async {
-      store = InMemoryKeyValueStore();
-      QryptStorageRegistry.setDefaultStore(store);
-      CustomMapStorageService.instance.setStorage(store);
-      ObfuscationMapRepository.instance.setStorage(store);
-      await ObfuscationService.initialize();
-      TagManager.loadAllTags();
-      await CustomMapStorageService.instance.loadAll();
-    });
-
-    tearDown(() {
-      QryptStorageRegistry.setDefaultStore(null);
-      CustomMapStorageService.instance.setStorage(null);
-      ObfuscationMapRepository.instance.setStorage(null);
+  group('qrypt_core stateless headless execution (QryptCore.initialize)', () {
+    setUp(() {
+      QryptCore.initialize();
     });
 
     test(
-      'encrypts, stores keys, and decrypts end-to-end without Flutter storage',
+      'encrypts and decrypts end-to-end with direct key and StaticAesKeyResolver',
       () async {
-        final aesStorage = AesKeyStorageService(storage: store);
-        final generatedKey = aesStorage.createRandomKey(
-          name: 'Headless Core Key',
-          length: 32,
+        final rawKey = generateRandomAesKey(length: 32);
+        expect(validateAesKey(rawKey), isNull);
+
+        final savedKey = AESKey(
+          id: 'cli-key-1',
+          name: 'CLI Key',
+          key: rawKey,
+          createdAt: DateTime.utc(2026, 12, 15),
         );
-        expect(validateAesKey(generatedKey.key), isNull);
 
-        await aesStorage.saveKey(generatedKey);
-        await aesStorage.setLastUsedKeyId(generatedKey.id);
-
-        final loadedKeys = await aesStorage.getKeys();
-        expect(loadedKeys.length, 1);
-        expect(loadedKeys.first.id, generatedKey.id);
-        expect(store.snapshot().containsKey('aes_keys'), isTrue);
-
-        final handler = InputHandler(aesKeyStorage: aesStorage);
+        final handler = InputHandler();
         final encryptModel = Qrypt.withTag(
-          text: 'Pure-Dart qrypt_core headless roundtrip!',
+          text: 'Stateless qrypt_core CLI roundtrip!',
           encryption: EncryptionMethod.aesGcm,
           compression: CompressionMethod.gZip,
-          obfuscation: ObfuscationMethod.en2,
+          obfuscation: ObfuscationMethod.en2v2,
           sign: SignMethod.none,
           useTag: true,
         )
-          ..customKey = generatedKey.key
+          ..customKey = rawKey
           ..useCustomKey = true;
 
         final encrypted = await handler.handleProcess(encryptModel);
         expect(encrypted.text.isNotEmpty, isTrue);
 
-        final decryptModel = Qrypt.autoDecrypt(text: encrypted.text);
-
-        final decrypted = await handler.handleDeProcess(
+        // 1. Direct stateless decrypt (no resolver, no storage)
+        final directDecrypt = Qrypt.autoDecrypt(text: encrypted.text)
+          ..customKey = rawKey
+          ..useCustomKey = true;
+        final directResult = await handler.handleDeProcess(
           null,
-          decryptModel,
+          directDecrypt,
           true,
         );
-        expect(decrypted.text, 'Pure-Dart qrypt_core headless roundtrip!');
+        expect(directResult.text, 'Stateless qrypt_core CLI roundtrip!');
+
+        // 2. Trial-decrypt via stateless StaticAesKeyResolver (e.g. CLI keyring)
+        final resolverHandler = InputHandler(
+          aesKeyResolver: StaticAesKeyResolver(
+            [savedKey],
+            lastUsedKeyId: savedKey.id,
+          ),
+        );
+        final autoDecrypt = Qrypt.autoDecrypt(text: encrypted.text);
+        final resolverResult = await resolverHandler.handleDeProcess(
+          null,
+          autoDecrypt,
+          true,
+        );
+        expect(resolverResult.text, 'Stateless qrypt_core CLI roundtrip!');
       },
     );
 

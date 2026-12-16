@@ -151,7 +151,7 @@ class EncryptionCoordinator {
     AesKeyStorageService aesKeyStorage = const AesKeyStorageService(),
   })  : _aesKeyStorage = aesKeyStorage,
         _inputHandler =
-            inputHandler ?? InputHandler(aesKeyStorage: aesKeyStorage);
+            inputHandler ?? InputHandler(aesKeyResolver: aesKeyStorage);
 
   static bool isAesMethod(EncryptionMethod method) =>
       method == EncryptionMethod.aesGcm ||

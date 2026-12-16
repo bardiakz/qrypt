@@ -93,8 +93,8 @@ void main() {
     test(
       'handleDecrypt trial-decrypts AES-GCM ciphertext against saved keys',
       () async {
-        final ih = InputHandler();
         const storage = AesKeyStorageService();
+        final ih = InputHandler(aesKeyResolver: storage);
         await storage.clearAllKeys();
 
         final key1 = AESKey(
@@ -146,8 +146,8 @@ void main() {
     test(
       'handleDecrypt falls through to trial-decryption when pre-selected GCM key is wrong',
       () async {
-        final ih = InputHandler();
         const storage = AesKeyStorageService();
+        final ih = InputHandler(aesKeyResolver: storage);
         await storage.clearAllKeys();
 
         // Save correct key
@@ -195,8 +195,8 @@ void main() {
     test(
       'handleDecrypt throws MissingKeyException in headless mode when trial decryption fails',
       () async {
-        final ih = InputHandler();
         const storage = AesKeyStorageService();
+        final ih = InputHandler(aesKeyResolver: storage);
         await storage.clearAllKeys();
 
         // Encrypt with valid key

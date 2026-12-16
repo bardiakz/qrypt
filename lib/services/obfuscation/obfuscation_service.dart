@@ -2,11 +2,10 @@ import '../core_logger.dart';
 // The package's interface is also called ObfuscationMethod, so it MUST be
 // imported with a prefix to avoid clashing with Qrypt's enum of that name.
 import 'package:obfuscate/obfuscate.dart' as obfs;
-import 'package:qrypt/models/obfuscation_method.dart';
-import 'package:qrypt/resources/obfuscation/built_in_obfuscation_maps.dart';
-import 'package:qrypt/resources/obfuscation/built_in_v2_maps.dart';
-import 'package:qrypt/resources/obfuscation/v2_map_pools.dart';
-import 'package:qrypt/services/obfuscation/obfuscation_map_repository.dart';
+import '../../models/obfuscation_method.dart';
+import '../../resources/obfuscation/built_in_obfuscation_maps.dart';
+import '../../resources/obfuscation/built_in_v2_maps.dart';
+import '../../resources/obfuscation/v2_map_pools.dart';
 
 /// Helpers over Qrypt's [ObfuscationMethod] enum.
 ///
@@ -62,8 +61,8 @@ typedef _Codec = ({_Fn encode, _Fn decode});
 class ObfuscationService {
   ObfuscationService._();
 
-  static final ObfuscationMapRepository _repo =
-      ObfuscationMapRepository.instance;
+  static Map<ObfuscationMethod, Map<String, String>> _legacyMapOverrides =
+      const {};
 
   static final Map<ObfuscationMethod, _Codec> _codecs = {};
   static final Map<ObfuscationMethod, String> _unavailable = {};
@@ -84,25 +83,36 @@ class ObfuscationService {
       ? ObfuscationMethod.en2v2
       : ObfuscationMethod.en2;
 
-  static Future<void> initialize() async {
-    await _repo.initialize();
-    rebuild();
+  /// Initializes all built-in obfuscation codecs with optional legacy v1 map
+  /// overrides (used to decode older messages encoded with user-customized
+  /// legacy maps). Built-in v2 maps are locked and cannot be overridden.
+  static void initialize({
+    Map<ObfuscationMethod, Map<String, String>> legacyMapOverrides = const {},
+  }) {
+    rebuild(legacyMapOverrides: legacyMapOverrides);
   }
 
-  static void rebuild() {
+  static void rebuild({
+    Map<ObfuscationMethod, Map<String, String>>? legacyMapOverrides,
+  }) {
+    if (legacyMapOverrides != null) {
+      _legacyMapOverrides = Map<ObfuscationMethod, Map<String, String>>.from(
+        legacyMapOverrides,
+      );
+    }
     rebuildWith({
       for (final m in ObfuscationMethod.values)
         if (m.isLegacyMapped || m.isV2Mapped) m: _mapFor(m),
     });
   }
 
-  /// Built-in v2 maps are locked and cannot be overridden. Legacy maps fall
-  /// back to the repository for decoding older messages.
+  /// Built-in v2 maps are locked and cannot be overridden. Legacy maps accept
+  /// optional caller-supplied overrides for decoding older messages.
   static Map<String, String> _mapFor(ObfuscationMethod m) {
     if (m.isV2Mapped) return builtInV2MapForMethod(m);
     if (m.isLegacyMapped) {
-      final fromRepo = _repo.getMap(m);
-      if (fromRepo.isNotEmpty) return fromRepo;
+      final override = _legacyMapOverrides[m];
+      if (override != null && override.isNotEmpty) return override;
       return builtInMapForMethod(m);
     }
     return const {};

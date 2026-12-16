@@ -26,10 +26,10 @@ class FlutterInputHandler {
     CompressionStage compressionStage = const CompressionStage(),
     CryptoStage? cryptoStage,
     SignatureStage signatureStage = const SignatureStage(),
-  })  : _aesKeyStorage = aesKeyStorage ?? AesKeyStorageService(),
+  })  : _aesKeyStorage = aesKeyStorage ?? const AesKeyStorageService(),
         _promptDelegateFactory = promptDelegateFactory,
         _handler = InputHandler(
-          aesKeyStorage: aesKeyStorage,
+          aesKeyResolver: aesKeyStorage ?? const AesKeyStorageService(),
           promptDelegate: promptDelegate,
           compressionStage: compressionStage,
           cryptoStage: cryptoStage,

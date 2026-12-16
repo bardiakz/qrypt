@@ -7,9 +7,9 @@ import '../core_logger.dart';
 import '../../models/Qrypt.dart';
 import '../../models/encryption_method.dart';
 import '../../models/sign_method.dart';
-import '../ml_dsa/ml_dsa_key_service.dart';
+import '../ml_dsa/ml_dsa_crypto_service.dart';
 import '../obfuscation/obfuscation_service.dart';
-import '../rsa/rsa_key_service.dart';
+import '../rsa/rsa_crypto_service.dart';
 import 'payload_encoding_helpers.dart';
 import 'pipeline_prompt_delegate.dart';
 
@@ -25,7 +25,7 @@ class SignatureStage {
       case SignMethod.none:
         return qrypt;
       case SignMethod.rsaPss:
-        final rsa = RSAKeyService();
+        final rsa = RsaCryptoService();
         final rawPrivateKey = (qrypt.rsaSignKeyPair != null &&
                 qrypt.rsaSignKeyPair!.privateKey.isNotEmpty
             ? qrypt.rsaSignKeyPair!.privateKey
@@ -71,7 +71,7 @@ class SignatureStage {
 
         final secretKey = qrypt.dsaKeyPair!.secretKey;
         final detectedSignAlgorithm =
-            MlDsaKeyService.algorithmFromSecretKeyLength(secretKey.length);
+            MlDsaCryptoService.algorithmFromSecretKeyLength(secretKey.length);
         if (detectedSignAlgorithm == null) {
           throw FormatException(
             'Invalid ML-DSA secret key length (${secretKey.length} bytes). '
@@ -86,7 +86,7 @@ class SignatureStage {
         );
 
         // Sign the original message using the key's exact ML-DSA parameter set
-        final MlDsaKeyService dsa = MlDsaKeyService(
+        final MlDsaCryptoService dsa = MlDsaCryptoService(
           algorithm: detectedSignAlgorithm,
         );
         final Uint8List signature;
@@ -128,7 +128,7 @@ class SignatureStage {
       case SignMethod.none:
         return qrypt;
       case SignMethod.rsaPss:
-        final rsa = RSAKeyService();
+        final rsa = RsaCryptoService();
 
         try {
           final rawKey = (qrypt.rsaVerifyPublicKey != null &&
@@ -205,7 +205,7 @@ class SignatureStage {
 
         return qrypt;
       case SignMethod.mlDsa:
-        MlDsaKeyService? dsa;
+        MlDsaCryptoService? dsa;
         try {
           if (qrypt.dsaVerifyPublicKey == null ||
               qrypt.dsaVerifyPublicKey!.isEmpty) {
@@ -216,14 +216,14 @@ class SignatureStage {
 
           final verifyPubKey = qrypt.dsaVerifyPublicKey!;
           final detectedVerifyAlgorithm =
-              MlDsaKeyService.algorithmFromPublicKeyLength(verifyPubKey.length);
+              MlDsaCryptoService.algorithmFromPublicKeyLength(verifyPubKey.length);
           if (detectedVerifyAlgorithm == null) {
             throw FormatException(
               'Invalid ML-DSA public key length (${verifyPubKey.length} bytes). '
               'Expected 1312 (ML-DSA-44), 1952 (ML-DSA-65), or 2592 (ML-DSA-87) bytes.',
             );
           }
-          dsa = MlDsaKeyService(algorithm: detectedVerifyAlgorithm);
+          dsa = MlDsaCryptoService(algorithm: detectedVerifyAlgorithm);
 
           final packageJson = decodeSignedPackageJson(
             qrypt,

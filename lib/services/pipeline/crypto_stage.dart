@@ -6,30 +6,32 @@ import 'dart:typed_data';
 import '../core_logger.dart';
 
 import '../../models/Qrypt.dart';
+import '../../models/aes_key.dart';
 import '../../models/encryption_method.dart';
 import '../../models/exceptions.dart';
 import '../../models/kem_key_pair.dart';
 import '../../models/obfuscation_method.dart';
-import '../aes/aes_key_storage_service.dart';
 import '../aes_encryption.dart';
-import '../kem/kem_service.dart';
+import '../kem/kem_crypto_service.dart';
 import '../obfuscation/obfuscation_service.dart';
 import '../oqs_bridge.dart';
-import '../rsa/rsa_key_service.dart';
+import '../rsa/rsa_crypto_service.dart';
+import 'aes_key_resolver.dart';
 import 'payload_encoding_helpers.dart';
 import 'pipeline_prompt_delegate.dart';
 
 /// Encryption, decryption, and KEM encapsulation/decapsulation stage of the
 /// Qrypt pipeline.
 ///
-/// Decoupled from Flutter Material dialogs and SnackBars; delegates interactive
-/// key prompts and status notifications through [PipelinePromptDelegate].
+/// Decoupled from Flutter Material dialogs, SnackBars, and persistence layers;
+/// delegates interactive key prompts through [PipelinePromptDelegate] and
+/// optional saved-key trial decryption through [AesKeyResolver].
 class CryptoStage {
-  final AesKeyStorageService _aesKeyStorage;
+  final AesKeyResolver? _aesKeyResolver;
 
   const CryptoStage({
-    AesKeyStorageService aesKeyStorage = const AesKeyStorageService(),
-  }) : _aesKeyStorage = aesKeyStorage;
+    AesKeyResolver? aesKeyResolver,
+  }) : _aesKeyResolver = aesKeyResolver;
 
   Future<Qrypt> encryptPayload(Qrypt qrypt) async {
     final encMethod = qrypt.getEncryptionMethod();
@@ -90,11 +92,11 @@ class CryptoStage {
             throw Exception('No valid RSA public key provided for encryption');
           }
 
-          final rsaKeyService = RSAKeyService();
+          final rsaKeyService = RsaCryptoService();
           final keyBits = rsaKeyService.getKeySize(qrypt.rsaReceiverPublicKey);
-          if (keyBits < RSAKeyService.minKeyBits) {
+          if (keyBits < RsaCryptoService.minKeyBits) {
             throw FormatException(
-              'RSA public key size ($keyBits bits) is below the minimum required ${RSAKeyService.minKeyBits} bits.',
+              'RSA public key size ($keyBits bits) is below the minimum required ${RsaCryptoService.minKeyBits} bits.',
             );
           }
           final maxOaepBytes = (keyBits ~/ 8) - 66;
@@ -147,7 +149,7 @@ class CryptoStage {
             throw Exception('No valid RSA private key provided for encryption');
           }
 
-          final rsa = RSAKeyService();
+          final rsa = RsaCryptoService();
           final textToEncrypt = base64.encode(qrypt.compressedText);
           final signature = await rsa.signWithPrivateKey(
             textToEncrypt,
@@ -191,7 +193,7 @@ class CryptoStage {
           );
         }
 
-        final kem = KemKeyService();
+        final kem = KemCryptoService();
         final Uint8List recipientPublicKeyBytes;
         try {
           recipientPublicKeyBytes =
@@ -270,7 +272,7 @@ class CryptoStage {
             throw Exception('No valid RSA private key provided for decryption');
           }
 
-          final rsa = RSAKeyService();
+          final rsa = RsaCryptoService();
           final String rsaInputText;
           if (usesMappedObfuscation) {
             final bytes = hexToBytes(
@@ -316,7 +318,7 @@ class CryptoStage {
             );
           }
 
-          final rsa = RSAKeyService();
+          final rsa = RsaCryptoService();
           final String rsaInputText;
           if (usesMappedObfuscation) {
             try {
@@ -452,7 +454,7 @@ class CryptoStage {
             );
           }
 
-          final kem = KemKeyService();
+          final kem = KemCryptoService();
           final sharedSecret = kem.decapsulateWithSecretKey(
             ciphertextBytes,
             qrypt.kemKeyPair!.secretKey,
@@ -473,7 +475,7 @@ class CryptoStage {
   }
 
   Future<Qrypt> encapsulateKem(Qrypt krypt, String publicKey) async {
-    final kem = KemKeyService();
+    final kem = KemCryptoService();
     final uint8PublicKey = base64Decode(publicKey);
     final KEMEncapsulationResult encResult = kem.encapsulateWithPublicKey(
       uint8PublicKey,
@@ -485,7 +487,7 @@ class CryptoStage {
   }
 
   Future<Qrypt> decapsulateKem(Qrypt krypt, QryptKEMKeyPair keyPair) async {
-    final kem = KemKeyService();
+    final kem = KemCryptoService();
     final uint8Ciphertext = base64Decode(krypt.inputCiphertext);
     qryptLog(keyPair.secretKey.length.toString());
     final sharedSecret = kem.decapsulateWithSecretKey(
@@ -531,10 +533,12 @@ class CryptoStage {
     }
 
     // STEP 2: For AES-GCM (AEAD), trial-decrypt against saved keys (last-used first)
-    if (qrypt.getEncryptionMethod() == EncryptionMethod.aesGcm) {
+    final resolver = _aesKeyResolver;
+    if (qrypt.getEncryptionMethod() == EncryptionMethod.aesGcm &&
+        resolver != null) {
       try {
-        final savedKeys = await _aesKeyStorage.getKeys();
-        final lastUsedId = await _aesKeyStorage.getLastUsedKeyId();
+        final savedKeys = List<AESKey>.from(await resolver.getSavedKeys());
+        final lastUsedId = await resolver.getLastUsedKeyId();
 
         if (lastUsedId != null) {
           final lastIdx = savedKeys.indexWhere((k) => k.id == lastUsedId);
@@ -592,13 +596,15 @@ class CryptoStage {
           qrypt.deCompressedText = decryptedData;
           qrypt.customKey = enteredKey;
           qrypt.useCustomKey = true;
-          try {
-            final savedKeys = await _aesKeyStorage.getKeys();
-            final matches = savedKeys.where((k) => k.key == enteredKey);
-            if (matches.isNotEmpty) {
-              await _aesKeyStorage.setLastUsedKeyId(matches.first.id);
-            }
-          } catch (_) {}
+          if (resolver != null) {
+            try {
+              final savedKeys = await resolver.getSavedKeys();
+              final matches = savedKeys.where((k) => k.key == enteredKey);
+              if (matches.isNotEmpty) {
+                await resolver.setLastUsedKeyId(matches.first.id);
+              }
+            } catch (_) {}
+          }
           return qrypt;
         } else {
           throw Exception(
