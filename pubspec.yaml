@@ -11,7 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
 
-  qrypt_core: ^0.1.0
+  qrypt_core: ^0.1.1
   cupertino_icons: ^2.0.0
   flutter_riverpod: ^3.1.0
   riverpod_annotation: ^4.0.0

@@ -768,10 +768,10 @@ packages:
     dependency: "direct main"
     description:
       name: qrypt_core
-      sha256: "5cc808310dbde7bd5bc17fb8124b092d1a4b458241c9b76977d2ee5d96c22ab7"
+      sha256: b5fed5b20217dc5d600a2741a39bad04ede5437e738770e3e37b90dd494f4819
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.0"
+    version: "0.1.1"
   record_use:
     dependency: transitive
     description:
