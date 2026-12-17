@@ -5,18 +5,11 @@
 
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:es_compression/brotli.dart';
-import 'package:es_compression/lz4.dart';
-import 'package:es_compression/zstd.dart';
-import 'package:qrypt/services/compression.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   print('=== 1,000-ITERATION DECOMPRESSION ABORT BENCHMARK ===');
   Compression.setNativeLibPaths();
-
-  final brotliCodec = BrotliCodec();
-  final lz4Codec = Lz4Codec();
-  final zstdCodec = ZstdCodec();
 
   // Create 500 KB repetitive payload
   final rawData = Uint8List(500 * 1024);
@@ -25,9 +18,9 @@ void main() {
   }
 
   final gzipCompressed = Compression.gZipCompress(rawData);
-  final brotliCompressed = brotliCodec.encode(rawData);
-  final lz4Compressed = lz4Codec.encode(rawData);
-  final zstdCompressed = zstdCodec.encode(rawData);
+  final brotliCompressed = Compression.brotliCompress(rawData);
+  final lz4Compressed = Compression.lz4Compress(rawData);
+  final zstdCompressed = Compression.zstdCompress(rawData);
 
   const lowLimit = 10 * 1024; // 10 KB limit to trigger early abort
 
