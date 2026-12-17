@@ -8,15 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:qrypt/models/Qrypt.dart';
-import 'package:qrypt/models/aes_key.dart';
-import 'package:qrypt/models/compression_method.dart';
-import 'package:qrypt/models/encryption_method.dart';
-import 'package:qrypt/models/kem_key_pair.dart';
-import 'package:qrypt/models/ml_dsa_key_pair.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
-import 'package:qrypt/models/rsa_key_pair.dart';
-import 'package:qrypt/models/sign_method.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/pages/encryption_page.dart';
 import 'package:qrypt/pages/settings_page.dart';
 import 'package:qrypt/providers/aes_providers.dart';
@@ -27,11 +19,7 @@ import 'package:qrypt/providers/resource_providers.dart';
 import 'package:qrypt/providers/rsa_providers.dart';
 import 'package:qrypt/services/aes/aes_key_storage_service.dart';
 import 'package:qrypt/services/clipboard_security_service.dart';
-import 'package:qrypt/services/input_handler.dart';
-import 'package:qrypt/services/memory_wiper.dart';
 import 'package:qrypt/services/obfuscate.dart';
-import 'package:qrypt/services/oqs_bridge.dart';
-import 'package:qrypt/services/tag_manager.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

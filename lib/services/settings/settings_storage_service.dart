@@ -1,12 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qrypt/models/encryption_method.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:qrypt/services/obfuscation/obfuscation_service.dart';
 import 'package:qrypt/services/screen_security_service.dart';
 import 'package:qrypt/services/secure_storage_config.dart';
-import '../../models/compression_method.dart';
-import '../../models/sign_method.dart';
 
 // Storage service for persisting settings
 class SettingsStorageService {

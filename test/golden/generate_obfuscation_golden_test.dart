@@ -12,7 +12,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qrypt/services/obfuscate.dart';
-import 'package:qrypt/services/tag_manager.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 import 'golden_inputs.dart';
 

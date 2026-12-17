@@ -2,15 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../models/compression_method.dart';
-import '../../../models/encryption_method.dart';
-import '../../../models/obfuscation_method.dart';
-import '../../../models/sign_method.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/aes_providers.dart';
 import '../../../providers/encryption_providers.dart';
 import '../../../resources/constants.dart';
 import '../../../resources/global_resources.dart';
-import '../../../services/obfuscation/obfuscation_service.dart';
 import '../Dropdown_button_forms.dart';
 import '../aes/aes_key_selector.dart';
 import '../ml_dsa/ml_dsa_key_selector.dart';

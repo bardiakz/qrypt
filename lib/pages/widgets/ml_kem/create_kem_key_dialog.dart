@@ -2,11 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qrypt/services/oqs_bridge.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../models/kem_key_pair.dart';
-import '../../../models/kyber_models.dart';
 import '../../../providers/kem_providers.dart';
 
 class CreateKemKeyDialog extends ConsumerStatefulWidget {

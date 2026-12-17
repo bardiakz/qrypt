@@ -8,7 +8,7 @@ import 'package:qrypt/pages/settings_page.dart';
 import 'package:qrypt/pages/widgets/disclaimer_dialog.dart';
 import 'package:qrypt/services/obfuscate.dart';
 import 'package:qrypt/services/settings/settings_storage_service.dart';
-import 'package:qrypt/services/tag_manager.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

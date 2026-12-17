@@ -1,11 +1,7 @@
 import 'dart:convert';
 import 'package:obfuscate/obfuscate.dart' as obfs;
-import 'core_logger.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
-import 'package:qrypt/resources/obfuscation/built_in_obfuscation_maps.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/services/obfuscation/obfuscation_map_repository.dart';
-import 'package:qrypt/services/obfuscation/obfuscation_service.dart';
-import 'package:qrypt/services/tag_manager.dart';
 
 Map<String, String> obfuscationFA2Map = Map<String, String>.from(builtInFa2Map);
 Map<String, String> obfuscationFA1Map = Map<String, String>.from(builtInFa1Map);

@@ -3,23 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/models/Qrypt.dart';
-import 'package:qrypt/models/aes_key.dart';
-import 'package:qrypt/models/compression_method.dart';
-import 'package:qrypt/models/encryption_method.dart';
-import 'package:qrypt/models/kem_key_pair.dart';
-import 'package:qrypt/models/kyber_models.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
-import 'package:qrypt/models/sign_method.dart';
-import 'package:qrypt/resources/global_resources.dart';
-import 'package:qrypt/resources/obfuscation/built_in_obfuscation_maps.dart';
-import 'package:qrypt/resources/obfuscation/built_in_v2_maps.dart';
-import 'package:qrypt/services/aes_encryption.dart';
-import 'package:qrypt/services/input_handler.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/services/kem/kem_service.dart';
-import 'package:qrypt/services/obfuscation/obfuscation_service.dart';
-import 'package:qrypt/services/oqs_loader.dart';
-import 'package:qrypt/services/tag_manager.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

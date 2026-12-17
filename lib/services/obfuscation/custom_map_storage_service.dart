@@ -1,10 +1,6 @@
 import 'dart:convert';
-import '../../models/custom_obfuscation_profile.dart';
-import '../../resources/obfuscation/v2_map_pools.dart';
-import '../core_logger.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../storage/key_value_store.dart';
-import '../tag_manager.dart';
-import 'obfuscation_service.dart';
 
 class CustomMapStorageService {
   CustomMapStorageService._();

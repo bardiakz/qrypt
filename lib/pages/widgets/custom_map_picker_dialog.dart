@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:qrypt/models/custom_obfuscation_profile.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/services/obfuscation/custom_map_storage_service.dart';
 
 /// Shows a dialog prompting the user to select one of their saved custom maps,

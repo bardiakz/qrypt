@@ -3,11 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:qrypt/models/custom_obfuscation_profile.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/pages/settings_page.dart';
 import 'package:qrypt/pages/widgets/custom_map_picker_dialog.dart';
 import 'package:qrypt/services/obfuscation/custom_map_storage_service.dart';
-import 'package:qrypt/services/obfuscation/v2_map_generator.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

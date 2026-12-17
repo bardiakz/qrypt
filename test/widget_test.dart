@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:qrypt/main.dart';
 import 'package:qrypt/services/obfuscate.dart';
-import 'package:qrypt/services/tag_manager.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   setUpAll(() async {

@@ -4,17 +4,8 @@ import 'dart:typed_data';
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
-import 'package:qrypt/models/Qrypt.dart';
-import 'package:qrypt/models/compression_method.dart';
-import 'package:qrypt/models/encryption_method.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
-import 'package:qrypt/models/sign_method.dart';
-import 'package:qrypt/services/aes_encryption.dart';
-import 'package:qrypt/services/compression.dart';
-import 'package:qrypt/services/compression_io.dart' as compression_io;
-import 'package:qrypt/services/input_handler.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/services/obfuscate.dart';
-import 'package:qrypt/services/tag_manager.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -294,7 +285,7 @@ void main() {
         createDummyLibs(libDir, expectedLinuxLibs);
         createDummyLibs(assetsDir, expectedLinuxLibs);
 
-        final resolved = compression_io.Compression.resolveNativeLibBasePath(
+        final resolved = Compression.resolveNativeLibBasePath(
           execDir: root.path,
           expectedLibs: expectedLinuxLibs,
         );
@@ -312,7 +303,7 @@ void main() {
         final assetsDir = path.join(root.path, 'data', 'flutter_assets', 'native_libs');
         createDummyLibs(assetsDir, expectedLinuxLibs);
 
-        final resolved = compression_io.Compression.resolveNativeLibBasePath(
+        final resolved = Compression.resolveNativeLibBasePath(
           execDir: root.path,
           expectedLibs: expectedLinuxLibs,
         );
@@ -328,7 +319,7 @@ void main() {
         createDummyLibs(assetsDir, expectedLinuxLibs);
         createDummyLibs(armAssetsDir, expectedLinuxLibs);
 
-        final resolved = compression_io.Compression.resolveNativeLibBasePath(
+        final resolved = Compression.resolveNativeLibBasePath(
           execDir: root.path,
           expectedLibs: expectedLinuxLibs,
           isLinuxArm64: true,

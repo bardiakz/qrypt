@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/models/aes_key.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/pages/widgets/aes/aes_key_management_dialog.dart';
 import 'package:qrypt/pages/widgets/aes/aes_key_selector.dart';
 import 'package:qrypt/pages/widgets/aes/create_aes_key_dialog.dart';

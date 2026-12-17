@@ -1,12 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oqs/oqs.dart';
-import 'package:qrypt/models/Qrypt.dart';
-import 'package:qrypt/models/compression_method.dart';
-import 'package:qrypt/models/encryption_method.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
-import 'package:qrypt/models/sign_method.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/pages/widgets/flutter_input_handler.dart';
 import 'package:qrypt/services/ml_dsa/ml_dsa_key_service.dart';
 

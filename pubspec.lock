@@ -18,7 +18,7 @@ packages:
     source: hosted
     version: "14.7.0"
   archive:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: archive
       sha256: "2fda90592c0afd219c5e285618a98da835cd10df38372666093d25dfe457a2d0"
@@ -34,7 +34,7 @@ packages:
     source: hosted
     version: "2.7.0"
   asn1lib:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: asn1lib
       sha256: ee77cac69a65f809e24c902f68c0e7c733312d301b367cc698cc3aed8b6c884a
@@ -210,7 +210,7 @@ packages:
     source: hosted
     version: "5.0.3"
   es_compression:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: es_compression
       sha256: "86925c57b61f42bf500f42e1a4186b47a36fcb3fed9cbf697aa86a403c779b4c"
@@ -701,7 +701,7 @@ packages:
     source: hosted
     version: "2.1.8"
   pointycastle:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: pointycastle
       sha256: "4be0097fcf3fd3e8449e53730c631200ebc7b88016acecab2b0da2f0149222fe"
@@ -764,6 +764,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.0"
+  qrypt_core:
+    dependency: "direct main"
+    description:
+      name: qrypt_core
+      sha256: "5cc808310dbde7bd5bc17fb8124b092d1a4b458241c9b76977d2ee5d96c22ab7"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   record_use:
     dependency: transitive
     description:
@@ -877,10 +885,10 @@ packages:
     dependency: transitive
     description:
       name: test_api
-      sha256: "0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f"
+      sha256: "47481c58bb92d0b1d218f0510ff5647e768f8e1256d07077a151fb520923b51d"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.14"
+    version: "0.7.15"
   typed_data:
     dependency: transitive
     description:

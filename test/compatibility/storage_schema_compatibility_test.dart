@@ -3,18 +3,12 @@ import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/models/aes_key.dart';
-import 'package:qrypt/models/kem_key_pair.dart';
-import 'package:qrypt/models/ml_dsa_key_pair.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
-import 'package:qrypt/models/rsa_key_pair.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/services/aes/aes_key_storage_service.dart';
 import 'package:qrypt/services/kem/kem_key_storage_service.dart';
 import 'package:qrypt/services/ml_dsa/ml_dsa_key_storage_service.dart';
 import 'package:qrypt/services/obfuscation/custom_map_storage_service.dart';
 import 'package:qrypt/services/obfuscation/obfuscation_map_repository.dart';
-import 'package:qrypt/services/obfuscation/v2_map_generator.dart';
-import 'package:qrypt/services/oqs_bridge.dart';
 import 'package:qrypt/services/rsa/rsa_key_storage_service.dart';
 import 'package:qrypt/services/secure_storage_config.dart';
 

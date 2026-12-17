@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../models/rsa_key_pair.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/rsa_providers.dart';
 import '../../../resources/global_resources.dart';
 import '../asymmetric_selector_header.dart';

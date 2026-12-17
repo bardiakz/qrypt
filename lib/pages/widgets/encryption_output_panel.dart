@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../models/Qrypt.dart';
-import '../../models/encryption_method.dart';
-import '../../models/obfuscation_method.dart';
-import '../../models/sign_method.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../providers/encryption_providers.dart';
 import '../../resources/constants.dart';
 import '../../resources/global_resources.dart';

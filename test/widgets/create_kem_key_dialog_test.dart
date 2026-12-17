@@ -4,7 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qrypt/pages/widgets/ml_kem/create_kem_key_dialog.dart';
 import 'package:qrypt/providers/kem_providers.dart';
-import 'package:qrypt/services/oqs_loader.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

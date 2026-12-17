@@ -1,8 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../models/kem_key_pair.dart';
-import '../../../models/kyber_models.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/kem_providers.dart';
 import '../../../resources/constants.dart';
 import 'create_kem_key_dialog.dart';

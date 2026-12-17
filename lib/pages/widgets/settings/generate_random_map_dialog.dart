@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../services/obfuscation/custom_map_storage_service.dart';
-import '../../../services/obfuscation/v2_map_generator.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 /// Dialog for generating and saving a cryptographically random 17-key custom
 /// obfuscation map from a selected character or word pool.

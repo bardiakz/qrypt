@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../models/rsa_key_pair.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/rsa_providers.dart';
 
 class CreateRSAKeyDialog extends ConsumerStatefulWidget {

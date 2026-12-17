@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qrypt/models/compression_method.dart';
-import 'package:qrypt/services/obfuscation/obfuscation_service.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
-import '../../models/custom_obfuscation_profile.dart';
-import '../../models/encryption_method.dart';
-import '../../models/obfuscation_method.dart';
-import '../../models/sign_method.dart';
 import '../../providers/encryption_providers.dart';
 import '../../services/obfuscation/custom_map_storage_service.dart';
 import 'custom_map_picker_dialog.dart';

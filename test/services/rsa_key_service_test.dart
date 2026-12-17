@@ -1,7 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/models/encryption_method.dart';
-import 'package:qrypt/models/rsa_key_pair.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/services/rsa/rsa_key_service.dart';
 import 'package:qrypt/services/rsa/rsa_key_storage_service.dart';
 

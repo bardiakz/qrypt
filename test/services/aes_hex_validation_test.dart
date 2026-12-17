@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/services/aes_encryption.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   group('Aes.fromHex and Decryption Validation Tests', () {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../models/custom_obfuscation_profile.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/resource_providers.dart';
 import '../../../services/obfuscation/custom_map_storage_service.dart';
 import '../qr/qr_share_dialog.dart';

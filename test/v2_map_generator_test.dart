@@ -3,10 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
-import 'package:qrypt/resources/obfuscation/v2_map_pools.dart';
-import 'package:qrypt/services/obfuscation/obfuscation_service.dart';
-import 'package:qrypt/services/obfuscation/v2_map_generator.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   final vectors =

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../models/aes_key.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/aes_providers.dart';
 import '../../../providers/encryption_providers.dart';
 import '../../../resources/constants.dart';

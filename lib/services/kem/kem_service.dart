@@ -1,10 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../../models/kem_key_pair.dart';
-import '../core_logger.dart';
-import '../oqs_bridge.dart';
-import 'kem_crypto_service.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'kem_key_storage_service.dart';
 
 /// App-level ML-KEM key manager extending stateless [KemCryptoService] with

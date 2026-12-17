@@ -1,11 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/models/Qrypt.dart';
-import 'package:qrypt/models/compression_method.dart';
-import 'package:qrypt/models/encryption_method.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
-import 'package:qrypt/models/rsa_key_pair.dart';
-import 'package:qrypt/models/sign_method.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   group('Qrypt model safety & modern standards', () {

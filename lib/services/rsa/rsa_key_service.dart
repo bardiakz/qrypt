@@ -1,8 +1,6 @@
 import 'package:uuid/uuid.dart';
 
-import '../../models/rsa_key_pair.dart';
-import '../core_logger.dart';
-import 'rsa_crypto_service.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'rsa_key_storage_service.dart';
 
 /// App-level RSA key manager extending stateless [RsaCryptoService] with

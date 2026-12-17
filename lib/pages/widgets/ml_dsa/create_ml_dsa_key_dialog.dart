@@ -2,10 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
-import '../../../models/ml_dsa_key_pair.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/ml_dsa_providers.dart';
 import '../../../services/ml_dsa/ml_dsa_key_service.dart';
-import 'package:qrypt/services/oqs_bridge.dart';
 
 class CreateMlDsaKeyDialog extends ConsumerStatefulWidget {
   final Color primaryColor;

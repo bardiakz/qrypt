@@ -2,9 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/models/aes_key.dart';
-import 'package:qrypt/resources/global_resources.dart';
-import 'package:qrypt/services/aes_encryption.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   group('generateRandomAesKey (Full-Entropy 128/192/256-bit)', () {

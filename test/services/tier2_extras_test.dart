@@ -13,10 +13,10 @@ import 'package:qrypt/pages/widgets/web_storage_notice_banner.dart';
 import 'package:qrypt/providers/encryption_providers.dart';
 import 'package:qrypt/providers/resource_providers.dart';
 import 'package:qrypt/services/clipboard_security_service.dart';
-import 'package:qrypt/services/compression_web.dart' as web_compression;
+import 'package:qrypt_core/qrypt_core.dart' as web_compression;
 import 'package:qrypt/services/obfuscate.dart';
 import 'package:qrypt/services/settings/settings_storage_service.dart';
-import 'package:qrypt/services/tag_manager.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

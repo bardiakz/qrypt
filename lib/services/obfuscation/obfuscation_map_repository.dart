@@ -1,9 +1,6 @@
 import 'dart:convert';
 
-import '../../models/obfuscation_method.dart';
-import '../../models/obfuscation_profile.dart';
-import '../../resources/obfuscation/built_in_obfuscation_maps.dart';
-import '../core_logger.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../storage/key_value_store.dart';
 
 class ObfuscationMapRepository {

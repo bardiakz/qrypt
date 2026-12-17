@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
-import '../../models/aes_key.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../resources/constants.dart';
 import '../../resources/global_resources.dart';
 import 'aes/create_aes_key_dialog.dart';

@@ -2,8 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-import '../../../models/aes_key.dart';
-import '../../../resources/global_resources.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../services/aes/aes_key_storage_service.dart';
 import '../flutter_memory_wiper.dart';
 

@@ -2,22 +2,20 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:qrypt/qrypt_core.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
-/// Pure-Dart, stateless boundary guard & headless execution test for
-/// `qrypt_core`.
-///
-/// Guarantees that every file in the standalone `qrypt_core` surface remains
-/// 100% free of Flutter SDK, Riverpod, UI, and persistence/storage imports so
-/// `qrypt_core` can be published as a stateless Dart package (like `obfuscate`
-/// and `oqs`) for Flutter apps, `qrypt_cli`, and messaging applications.
+/// Boundary & integration smoke test verifying `qrypt` delegates its pure-Dart
+/// stateless core to `package:qrypt_core/qrypt_core.dart` without duplicating
+/// extracted core engine files inside `qrypt/lib/`.
 void main() {
-  group('qrypt_core pure-Dart & storage-free import boundary', () {
-    final coreFiles = <String>[
-      'lib/qrypt_core.dart',
-      ..._listDartFiles('lib/models'),
-      ..._listDartFiles('lib/resources/obfuscation'),
-      ..._listDartFiles('lib/services/pipeline'),
+  group('qrypt_core package extraction boundary', () {
+    const extractedDirs = <String>[
+      'lib/models',
+      'lib/resources/obfuscation',
+      'lib/services/pipeline',
+    ];
+
+    const extractedFiles = <String>[
       'lib/services/aes/aes_key_utils.dart',
       'lib/services/aes_encryption.dart',
       'lib/services/compression.dart',
@@ -42,46 +40,28 @@ void main() {
       'lib/services/tag_manager.dart',
     ];
 
-    final forbiddenImportPatterns = <RegExp>[
-      RegExp(r'''import\s+['"]package:flutter/'''),
-      RegExp(r'''import\s+['"]package:flutter_riverpod/'''),
-      RegExp(r'''import\s+['"]package:flutter_secure_storage/'''),
-      RegExp(r'''import\s+['"][^'"]*global_resources\.dart['"]'''),
-      RegExp(r'''import\s+['"][^'"]*secure_storage_config\.dart['"]'''),
-      RegExp(r'''import\s+['"][^'"]*key_value_store\.dart['"]'''),
-      RegExp(r'''import\s+['"][^'"]*_storage_service\.dart['"]'''),
-      RegExp(r'''import\s+['"][^'"]*obfuscation_map_repository\.dart['"]'''),
-      RegExp(r'''import\s+['"][^'"]*encryption_coordinator\.dart['"]'''),
-      RegExp(r'''import\s+['"][^'"]*/pages/'''),
-      RegExp(r'''import\s+['"][^'"]*/providers/'''),
-    ];
+    test('lib/qrypt_core.dart re-exports package:qrypt_core and core files are not duplicated', () {
+      final barrel = File('lib/qrypt_core.dart').readAsStringSync();
+      expect(
+        barrel,
+        contains("export 'package:qrypt_core/qrypt_core.dart';"),
+      );
 
-    test('core surface contains zero Flutter, Riverpod, UI, or storage imports', () {
-      expect(coreFiles, isNotEmpty);
-      final violations = <String>[];
-
-      for (final relPath in coreFiles) {
-        final file = File(relPath);
-        expect(file.existsSync(), isTrue, reason: 'Expected core file $relPath');
-
-        final lines = file.readAsLinesSync();
-        for (var i = 0; i < lines.length; i++) {
-          final line = lines[i].trim();
-          if (line.startsWith('//') || line.startsWith('///')) continue;
-          for (final pattern in forbiddenImportPatterns) {
-            if (pattern.hasMatch(line)) {
-              violations.add('$relPath:${i + 1}: $line');
-            }
-          }
-        }
+      for (final dir in extractedDirs) {
+        expect(
+          Directory(dir).existsSync(),
+          isFalse,
+          reason: 'Core directory $dir should live in qrypt_core, not qrypt',
+        );
       }
 
-      expect(
-        violations,
-        isEmpty,
-        reason:
-            'Stateless pure-Dart qrypt_core boundary violated:\n${violations.join('\n')}',
-      );
+      for (final file in extractedFiles) {
+        expect(
+          File(file).existsSync(),
+          isFalse,
+          reason: 'Core file $file should live in qrypt_core, not qrypt',
+        );
+      }
     });
   });
 
@@ -182,18 +162,4 @@ void main() {
       },
     );
   });
-}
-
-List<String> _listDartFiles(String dirPath) {
-  final dir = Directory(dirPath);
-  if (!dir.existsSync()) return const [];
-  final files =
-      dir
-          .listSync(recursive: true)
-          .whereType<File>()
-          .map((f) => f.path.replaceAll('\\', '/'))
-          .where((p) => p.endsWith('.dart'))
-          .toList()
-        ..sort();
-  return files;
 }

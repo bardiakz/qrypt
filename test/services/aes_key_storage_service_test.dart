@@ -1,7 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/models/aes_key.dart';
-import 'package:qrypt/resources/global_resources.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/services/aes/aes_key_storage_service.dart';
 
 void main() {

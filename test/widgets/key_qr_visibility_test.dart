@@ -3,11 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oqs/oqs.dart';
-import 'package:qrypt/models/aes_key.dart';
-import 'package:qrypt/models/kem_key_pair.dart';
-import 'package:qrypt/models/ml_dsa_key_pair.dart';
-import 'package:qrypt/models/rsa_key_pair.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/pages/encryption_page.dart';
 import 'package:qrypt/pages/widgets/aes/aes_key_management_dialog.dart';
 import 'package:qrypt/pages/widgets/kyber_widgets.dart';
@@ -20,7 +16,6 @@ import 'package:qrypt/providers/resource_providers.dart';
 import 'package:qrypt/providers/rsa_providers.dart';
 import 'package:qrypt/services/aes/aes_key_storage_service.dart';
 import 'package:qrypt/services/obfuscate.dart';
-import 'package:qrypt/services/tag_manager.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

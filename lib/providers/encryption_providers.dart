@@ -1,13 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qrypt/models/encryption_method.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/providers/simple_state_provider.dart';
-import 'package:qrypt/services/obfuscation/obfuscation_service.dart';
 
-import '../models/Qrypt.dart';
-import '../models/compression_method.dart';
-import '../models/custom_obfuscation_profile.dart';
-import '../models/sign_method.dart';
 
 export 'key_input_providers.dart';
 

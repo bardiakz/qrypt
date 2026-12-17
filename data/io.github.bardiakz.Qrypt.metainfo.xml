@@ -48,6 +48,11 @@
     </screenshots>
     <launchable type="desktop-id">io.github.bardiakz.Qrypt.desktop</launchable>
     <releases>
+        <release version="5.9.1" date="2026-12-17">
+            <description>
+                <p>Extracted Qrypt's pure-Dart, stateless cryptographic, compression, obfuscation, and tagging core into the standalone qrypt_core package, decoupled the encryption pipeline, main screen coordinator, and settings/data-reset flows, and declared explicit mobile/desktop display, input, and offline metadata.</p>
+            </description>
+        </release>
         <release version="5.9.0" date="2026-12-15">
             <description>
                 <p>Fixed Linux Flatpak main-screen centering, half-window OpenGL offset, and Wayland subsurface rendering glitches by updating the Flatpak SDK to Flutter 3.52.0-0.1.pre; added deterministic memory wiping and undo-stack clearing, hardened sensitive clipboard handling, and expanded v5.9 wire-compatibility tests.</p>

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qrypt/models/Qrypt.dart';
-import 'package:qrypt/models/compression_method.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/pages/settings_page.dart';
 import 'package:qrypt/pages/widgets/kyber_widgets.dart';
 import 'package:qrypt/pages/widgets/mode_switch.dart';
@@ -13,14 +11,10 @@ import 'package:qrypt/providers/kem_providers.dart';
 import 'package:qrypt/providers/ml_dsa_providers.dart';
 import 'package:qrypt/providers/rsa_providers.dart';
 
-import '../models/aes_key.dart';
-import '../models/encryption_method.dart';
 import '../providers/resource_providers.dart';
 import '../resources/constants.dart';
 import '../resources/global_resources.dart';
 import '../services/encryption_coordinator.dart';
-import '../services/memory_wiper.dart';
-import '../services/obfuscation/obfuscation_service.dart';
 import '../services/settings/settings_storage_service.dart';
 import 'key_management_page.dart';
 import 'widgets/aes/aes_key_management_dialog.dart';

@@ -3,11 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../models/encryption_method.dart';
-import '../../../models/kem_key_pair.dart';
-import '../../../models/kyber_models.dart';
-import '../../../models/ml_dsa_key_pair.dart';
-import '../../../models/rsa_key_pair.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/kem_providers.dart';
 import '../../../providers/ml_dsa_providers.dart';
 import '../../../providers/rsa_providers.dart';

@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/models/encryption_method.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/pages/encryption_page.dart';
 import 'package:qrypt/providers/encryption_providers.dart';
 import 'package:qrypt/providers/simple_state_provider.dart';
 import 'package:qrypt/services/obfuscate.dart';
-import 'package:qrypt/services/tag_manager.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

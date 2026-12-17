@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qrypt/models/ml_dsa_key_pair.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/ml_dsa_providers.dart';
 import '../../../resources/global_resources.dart';
 import '../qr/qr_share_dialog.dart';

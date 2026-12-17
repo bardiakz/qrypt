@@ -1,10 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../../models/ml_dsa_key_pair.dart';
-import '../core_logger.dart';
-import '../oqs_bridge.dart';
-import 'ml_dsa_crypto_service.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'ml_dsa_key_storage_service.dart';
 
 /// App-level ML-DSA key manager extending stateless [MlDsaCryptoService] with

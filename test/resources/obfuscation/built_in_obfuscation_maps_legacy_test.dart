@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/resources/obfuscation/built_in_obfuscation_maps.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   test('built-in FA1 map matches legacy .env values exactly', () {

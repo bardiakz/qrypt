@@ -1,10 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../../models/Qrypt.dart';
-import '../../models/compression_method.dart';
-import '../../models/encryption_method.dart';
-import '../../models/sign_method.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../providers/aes_providers.dart';
 import '../../providers/encryption_providers.dart';
 import '../../providers/kem_providers.dart';
@@ -13,9 +10,7 @@ import '../../providers/resource_providers.dart';
 import '../../providers/rsa_providers.dart';
 import '../../pages/widgets/flutter_memory_wiper.dart';
 import '../clipboard_security_service.dart';
-import '../memory_wiper.dart';
 import '../obfuscation/custom_map_storage_service.dart';
-import '../obfuscation/obfuscation_service.dart';
 import '../screen_security_service.dart';
 import '../secure_storage_config.dart';
 import 'settings_storage_service.dart';

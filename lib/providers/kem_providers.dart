@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qrypt/models/kem_key_pair.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/providers/simple_state_provider.dart';
 
 import '../services/kem/kem_service.dart';

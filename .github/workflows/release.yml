@@ -622,5 +622,5 @@ jobs:
           tag_name: ${{ steps.release_tag.outputs.tag }}
           files: release-artifacts/*
           draft: ${{ github.event_name == 'push' || inputs.draft }}
-          prerelease: ${{ inputs.prerelease || false }}
+          prerelease: ${{ inputs.prerelease || contains(steps.release_tag.outputs.tag, '-') }}
           generate_release_notes: true

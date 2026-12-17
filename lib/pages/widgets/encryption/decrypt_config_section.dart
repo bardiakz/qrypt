@@ -2,9 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../models/encryption_method.dart';
-import '../../../models/obfuscation_method.dart';
-import '../../../models/sign_method.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/aes_providers.dart';
 import '../../../providers/encryption_providers.dart';
 import '../../../providers/rsa_providers.dart';

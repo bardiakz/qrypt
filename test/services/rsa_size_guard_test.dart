@@ -1,17 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qrypt/models/Qrypt.dart';
-import 'package:qrypt/models/compression_method.dart';
-import 'package:qrypt/models/encryption_method.dart';
-import 'package:qrypt/models/exceptions.dart';
-import 'package:qrypt/models/obfuscation_method.dart';
-import 'package:qrypt/models/rsa_key_pair.dart';
-import 'package:qrypt/models/sign_method.dart';
-import 'package:qrypt/services/compression.dart';
-import 'package:qrypt/services/input_handler.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/services/obfuscate.dart';
 import 'package:qrypt/services/rsa/rsa_key_service.dart';
-import 'package:qrypt/services/tag_manager.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

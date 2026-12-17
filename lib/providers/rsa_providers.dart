@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qrypt/providers/simple_state_provider.dart';
 
-import '../models/rsa_key_pair.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../services/rsa/rsa_key_service.dart';
 
 final rsaKeyServiceProvider = Provider((ref) => RSAKeyService());

@@ -5,7 +5,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:qrypt/services/memory_wiper.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/services/settings/settings_storage_service.dart';
 
 /// Result metadata returned after writing text to the system clipboard.

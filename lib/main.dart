@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qrypt/pages/encryption_page.dart';
 import 'package:qrypt/providers/resource_providers.dart';
-import 'package:qrypt/services/compression.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/services/obfuscate.dart';
-import 'package:qrypt/services/oqs_loader.dart';
 import 'package:qrypt/services/obfuscation/custom_map_storage_service.dart';
 import 'package:qrypt/services/screen_security_service.dart';
 import 'package:qrypt/services/settings/settings_storage_service.dart';
-import 'package:qrypt/services/tag_manager.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

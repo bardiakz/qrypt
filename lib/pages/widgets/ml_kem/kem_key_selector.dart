@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qrypt/models/kem_key_pair.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/kem_providers.dart';
 import '../../../resources/global_resources.dart';
 import '../asymmetric_selector_header.dart';

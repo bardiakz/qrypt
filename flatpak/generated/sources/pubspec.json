@@ -2102,6 +2102,20 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
+        "url": "https://pub.dev/api/archives/qrypt_core-0.1.0.tar.gz",
+        "sha256": "5cc808310dbde7bd5bc17fb8124b092d1a4b458241c9b76977d2ee5d96c22ab7",
+        "strip-components": 0,
+        "dest": ".pub-cache/hosted/pub.dev/qrypt_core-0.1.0"
+    },
+    {
+        "type": "inline",
+        "contents": "5cc808310dbde7bd5bc17fb8124b092d1a4b458241c9b76977d2ee5d96c22ab7",
+        "dest": ".pub-cache/hosted-hashes/pub.dev",
+        "dest-filename": "qrypt_core-0.1.0.sha256"
+    },
+    {
+        "type": "archive",
+        "archive-type": "tar-gzip",
         "url": "https://pub.dev/api/archives/quiver-3.2.2.tar.gz",
         "sha256": "ea0b925899e64ecdfbf9c7becb60d5b50e706ade44a85b2363be2a22d88117d2",
         "strip-components": 0,

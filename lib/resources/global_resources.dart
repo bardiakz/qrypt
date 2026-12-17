@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:qrypt/services/clipboard_security_service.dart';
 import 'constants.dart';
 
-export '../services/aes/aes_key_utils.dart';
+export 'package:qrypt_core/qrypt_core.dart' show validateAesKey, generateRandomAesKey;
 
 Color getTextFieldBackgroundColor(BuildContext context) {
   final brightness = Theme.of(context).brightness;

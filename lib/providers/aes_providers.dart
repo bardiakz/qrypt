@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qrypt/models/aes_key.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/providers/simple_state_provider.dart';
 import '../services/aes/aes_key_storage_service.dart';
 

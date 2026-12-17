@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qrypt/pages/encryption_page.dart';
 import 'package:qrypt/providers/resource_providers.dart';
 import 'package:qrypt/services/obfuscate.dart';
-import 'package:qrypt/services/tag_manager.dart';
+import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
