@@ -24,9 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Replaced `flutter/foundation.dart` helpers with pure-Dart `core_logger.dart`, extracted pure-Dart `aes_key_utils.dart` (`validateAesKey`, `generateRandomAesKey`), moved Flutter `TextEditingController` wiping into `FlutterMemoryWiper`, and moved legacy `BuildContext` adapter shims out of `InputHandler` into `FlutterInputHandler`.
   - Kept app persistence in `qrypt` behind pure-Dart `KeyValueStore` (`InMemoryKeyValueStore`, `QryptStorageRegistry`, and conditional `if (dart.library.ui)` `FlutterSecureKeyValueStore` default preserving exact legacy storage keys and JSON schemas across all 6 storage services) so `qrypt_core` stays storage-free like `obfuscate` and `oqs`.
   - Added optional `basePath`/`extraSearchPaths` and `libraryPath`/`releaseArchiveRoot` overrides to `Compression.setNativeLibPaths` and `OqsLoader.initialize` (configurable via `QryptCore.initialize`) so standalone Dart/CLI consumers do not depend on Flutter asset bundle layouts.
-- **Phase 5 — Standalone `qrypt_core` Package (`qrypt_core: ^0.1.0`)**:
-  - Published the pure-Dart, stateless engine (`bardiakz/qrypt_core`, `v0.1.0` on pub.dev) and switched `qrypt` to depend on `package:qrypt_core` (`^0.1.0`), removing the extracted core files from `lib/` while re-exporting `package:qrypt_core/qrypt_core.dart` from `lib/qrypt_core.dart`.
-  - Synced `flatpak/generated/sources/pubspec.json` with `qrypt_core-0.1.0` and `test_api-0.7.15` for offline Flatpak builds.
+- **Phase 5 — Standalone `qrypt_core` Package (`qrypt_core: ^0.1.1`)**:
+  - Published the pure-Dart, stateless engine (`bardiakz/qrypt_core`, on pub.dev) and switched `qrypt` to depend on `package:qrypt_core` (`^0.1.1`), removing the extracted core files from `lib/` while re-exporting `package:qrypt_core/qrypt_core.dart` from `lib/qrypt_core.dart`.
+  - Synced `flatpak/generated/sources/pubspec.json` with `qrypt_core-0.1.1` and `test_api-0.7.15` for offline Flatpak builds.
 
 ### Tests
 - Added headless unit test suites covering all decoupled layers: `test/services/input_handler_delegate_test.dart`, `test/services/encryption_coordinator_test.dart`, and `test/services/app_data_reset_service_test.dart`.

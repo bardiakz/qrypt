@@ -4,7 +4,7 @@ import 'package:qrypt/pages/widgets/aes/aes_key_selector.dart';
 import 'package:qrypt/pages/widgets/ml_dsa/ml_dsa_key_selector.dart';
 import 'package:qrypt/pages/widgets/ml_kem/kem_key_selector.dart';
 import 'package:qrypt/pages/widgets/rsa/rsa_key_selector.dart';
-import '../../../resources/global_resources.dart';
+import 'package:qrypt/resources/global_resources.dart';
 
 class KeyManagementPage extends ConsumerWidget {
   const KeyManagementPage({super.key});
