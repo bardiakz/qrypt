@@ -335,7 +335,7 @@ jobs:
           Version:        ${APP_VERSION}
           Release:        1
           Summary:        High-security encryption and obfuscation tool
-          License:        MIT
+          License:        MPL-2.0
           AutoReqProv:    no
           Requires:       gtk3, glib2, libsecret
 

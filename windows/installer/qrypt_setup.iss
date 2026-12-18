@@ -24,6 +24,7 @@ DisableProgramGroupPage=yes
 OutputDir=..\..
 OutputBaseFilename=qrypt-windows-x64-setup
 SetupIconFile=..\runner\resources\app_icon.ico
+LicenseFile=..\..\LICENSE
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern

@@ -75,7 +75,7 @@ Users are solely responsible for verifying that their use of cryptography and ob
 
 ## 7. Open Source Verification
 
-Qrypt is open-source software under the MIT License. The complete source code is publicly accessible and auditable at:
+Qrypt is open-source software under the Mozilla Public License 2.0 (MPL-2.0). The complete source code is publicly accessible and auditable at:
 [https://github.com/bardiakz/qrypt](https://github.com/bardiakz/qrypt)
 
 ---

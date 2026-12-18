@@ -1,3 +1,10 @@
+// Copyright (c) 2026 bardiakz
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // RUN THIS ON THE CURRENT (OLD obfuscate package) BRANCH, BEFORE UPGRADING:
 //
 //   GENERATE_GOLDEN=1 flutter test test/golden/generate_obfuscation_golden_test.dart

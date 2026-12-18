@@ -1,3 +1,10 @@
+// Copyright (c) 2026 bardiakz
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -69,6 +76,13 @@ class AboutSettingsSection extends StatelessWidget {
                 },
               ),
               ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: const Text('License'),
+                subtitle: const Text('Mozilla Public License 2.0 (MPL-2.0)'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _showLicenseDialog(context, version, build),
+              ),
+              ListTile(
                 leading: const Icon(Icons.privacy_tip_outlined),
                 title: const Text('Privacy Policy'),
                 subtitle: const Text('Offline and data storage policy'),
@@ -95,6 +109,44 @@ class AboutSettingsSection extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLicenseDialog(BuildContext context, String version, String build) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('License (MPL-2.0)'),
+        content: const Text(
+          'Qrypt is open-source software licensed under the Mozilla Public License 2.0 (MPL-2.0).\n\n'
+          'Source code: https://github.com/bardiakz/qrypt',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => _launchURL(
+              context,
+              'https://github.com/bardiakz/qrypt/blob/main/LICENSE',
+              'Could not open license page',
+            ),
+            child: const Text('View MPL-2.0'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              showLicensePage(
+                context: context,
+                applicationName: 'Qrypt',
+                applicationVersion: '$version (Build $build)',
+              );
+            },
+            child: const Text('Third-Party Licenses'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Close'),
           ),
         ],

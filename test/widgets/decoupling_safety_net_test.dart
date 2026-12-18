@@ -1,3 +1,10 @@
+// Copyright (c) 2026 bardiakz
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -492,6 +499,46 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(ClipboardSecurityService.hasPendingAutoClear, isFalse);
+      },
+    );
+
+    testWidgets(
+      'AboutSettingsSection displays MPL-2.0 license entry and opens license dialog',
+      (tester) async {
+        tester.view.physicalSize = const Size(900, 2000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          const ProviderScope(
+            child: MaterialApp(home: SettingsPage()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final licenseTile = find.widgetWithText(
+          ListTile,
+          'Mozilla Public License 2.0 (MPL-2.0)',
+        );
+        expect(licenseTile, findsOneWidget);
+
+        await tester.ensureVisible(licenseTile);
+        await tester.tap(licenseTile);
+        await tester.pumpAndSettle();
+
+        expect(find.text('License (MPL-2.0)'), findsOneWidget);
+        expect(
+          find.textContaining('https://github.com/bardiakz/qrypt'),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(TextButton, 'Third-Party Licenses'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.widgetWithText(TextButton, 'Close'));
+        await tester.pumpAndSettle();
       },
     );
   });

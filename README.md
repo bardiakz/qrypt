@@ -3,7 +3,7 @@
 [![Google Play](https://img.shields.io/badge/Google_Play-414141?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iIzAwRDJGRiIgZD0iTTMuNiAyTDEzLjQgMTIgMy42IDIyWiIvPjxwYXRoIGZpbGw9IiMwMEYwNzYiIGQ9Ik0zLjYgMkwxNi4xIDkuMiAxMy40IDEyWiIvPjxwYXRoIGZpbGw9IiNGRkJDMDAiIGQ9Ik0xNi4xIDkuMkwyMSAxMiAxNi4xIDE0LjggMTMuNCAxMloiLz48cGF0aCBmaWxsPSIjRkYzQTQ0IiBkPSJNMy42IDIyTDEzLjQgMTIgMTYuMSAxNC44WiIvPjwvc3ZnPg==)](https://play.google.com/store/apps/details?id=com.bardiakz.qrypt)
 [![Flathub](https://img.shields.io/badge/Flathub-4A86CF?style=for-the-badge&logo=flathub&logoColor=white)](https://flathub.org/apps/io.github.bardiakz.Qrypt)
 [![GitHub Release](https://img.shields.io/github/v/release/bardiakz/qrypt?style=for-the-badge&logo=github)](https://github.com/bardiakz/qrypt/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
+[![License: MPL 2.0](https://img.shields.io/badge/License-MPL_2.0-brightgreen.svg?style=for-the-badge)](LICENSE)
 
 Offline Flutter app for compressing, encrypting, signing, and obfuscating text. Built for exchanging messages over channels where end-to-end encryption is unavailable, restricted or monitored (SMS, email, forums, etc.).
 
@@ -95,6 +95,7 @@ Keys are stored locally using `FlutterSecureStorage` (Android Keystore, Apple Ke
 6. **Screen security:** Enables Android `FLAG_SECURE` by default (configurable in Settings).
 7. **Payload bounds:** Enforces RSA-OAEP plaintext limits and a 25 MB decompression cap with expansion guards across all codecs.
 8. **Data erasure:** **Settings -> Clear All Saved Data** wipes stored keys, custom maps, settings, pending clipboard timers, and in-memory buffers. *(On Web, browser storage is not hardware-backed; use native builds for sensitive keys.)*
+9. **Audit status:** No formal third-party cryptographic audit has been performed.
 
 ---
 

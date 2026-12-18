@@ -5,7 +5,7 @@
         <name>Bardia Kz</name>
     </developer>
     <metadata_license>CC0-1.0</metadata_license>
-    <project_license>MIT</project_license>
+    <project_license>MPL-2.0</project_license>
     <name>Qrypt</name>
     <summary>Privacy-first text encryption, compression, and obfuscation</summary>
     <description>
