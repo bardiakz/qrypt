@@ -1,0 +1,51 @@
+name: License Header Check
+
+'on':
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: license-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-spdx-headers:
+    name: Check MPL-2.0 SPDX headers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check MPL-2.0 SPDX headers
+        shell: bash
+        run: |
+          missing=()
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              *.g.dart|*.freezed.dart|*.mocks.dart|lib/generated/*) continue ;;
+              *.dart) ;;
+              *) continue ;;
+            esac
+
+            header=$(head -n 10 "$file")
+            if [[ "$header" == *"GENERATED CODE"* || "$header" == *"DO NOT EDIT"* ]]; then
+              continue
+            fi
+
+            if [[ "$header" != *"// SPDX-License-Identifier: MPL-2.0"* || "$header" != *"https://mozilla.org/MPL/2.0/"* ]]; then
+              missing+=("$file")
+            fi
+          done < <(git ls-files -z -- lib test integration_test)
+
+          if (( ${#missing[@]} > 0 )); then
+            echo "::error::Missing MPL-2.0 SPDX header in ${#missing[@]} file(s):"
+            printf '  - %s\n' "${missing[@]}"
+            exit 1
+          fi
