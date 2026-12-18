@@ -90,12 +90,19 @@ Keys are stored locally using `FlutterSecureStorage` (Android Keystore, Apple Ke
 1. **Offline only:** Zero network requests, analytics, or telemetry (`offline-only` in AppStream metadata; built without `INTERNET` permission on Android). See [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
 2. **No bundled secrets:** No hardcoded keys or `.env` files.
 3. **Fail-closed verification:** Missing keys, corrupt signatures, or tampering halt decompression and decryption immediately.
-4. **Memory & undo clearing:** Zeroes mutable secret byte buffers (`compressedText`, `deCompressedText`, `kemSharedSecret`, `ciphertext`) and resets undo stacks on clear, reset, and page disposal.
+4. **Memory & undo clearing:** Zeroes mutable secret byte buffers (`compressedText`, `deCompressedText`, `kemSharedSecret`, `ciphertext`) and resets undo stacks on clear, reset, and page disposal (best-effort: immutable Dart `String` values on the managed heap rely on garbage collection).
 5. **Clipboard protection:** Marks copied secrets and decrypted plaintext as sensitive on Android 13+ (`EXTRA_IS_SENSITIVE`) and auto-clears the clipboard after 60 seconds if unchanged.
 6. **Screen security:** Enables Android `FLAG_SECURE` by default (configurable in Settings).
-7. **Payload bounds:** Enforces RSA-OAEP plaintext limits and a 25 MB decompression cap with expansion guards across all codecs.
+7. **Payload bounds:** Enforces RSA-OAEP plaintext limits and a 25 MB streaming decompression cap across all codecs.
 8. **Data erasure:** **Settings -> Clear All Saved Data** wipes stored keys, custom maps, settings, pending clipboard timers, and in-memory buffers. *(On Web, browser storage is not hardware-backed; use native builds for sensitive keys.)*
 9. **Audit status:** No formal third-party cryptographic audit has been performed.
+
+### Limitations & Threat Model
+- **Optional routing tags:** 6-character routing tags are optional, unauthenticated pipeline hints for single-tap decryption—not a security boundary. When tags are enabled, check the `Signed` badge if message authenticity matters; turn tags off for zero pipeline metadata and strict manual verification.
+- **Cipher modes:** `AES-GCM` provides authenticated encryption, while `AES-CBC` and `AES-CTR` are unauthenticated unless paired with a signature.
+- **Compress-then-encrypt:** Compression runs before encryption (practical for manual messages, though avoid compressing secrets mixed with attacker-controlled input if length leakage matters).
+- **Stateless messaging:** Qrypt is a stateless copy-paste utility with no automatic forward secrecy or ratcheting unless keys are rotated manually (e.g., via ML-KEM).
+- **Obfuscation scope:** Word-substitution formats (`EN1`/`EN2`/`FA1`/`FA2`) are text-masking formats for transport compatibility, not covert steganography.
 
 ---
 

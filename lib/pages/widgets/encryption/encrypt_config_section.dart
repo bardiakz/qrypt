@@ -180,6 +180,37 @@ class EncryptConfigSection extends ConsumerWidget {
             ),
           ),
 
+          if ((selectedEncryption == EncryptionMethod.aesCbc ||
+                  selectedEncryption == EncryptionMethod.aesCtr) &&
+              selectedSign == SignMethod.none) ...[
+            const SizedBox(height: AppConstants.smallPadding),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppConstants.defaultPadding,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Unauthenticated mode (no integrity check). Use AES-GCM or add a signature.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
           // AES Key Section
           if (selectedEncryption == EncryptionMethod.aesGcm ||
               selectedEncryption == EncryptionMethod.aesCbc ||

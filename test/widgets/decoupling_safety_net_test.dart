@@ -177,6 +177,61 @@ void main() {
     );
 
     testWidgets(
+      'displays subtle unauthenticated notice only for AES-CBC/AES-CTR without signing',
+      (tester) async {
+        tester.view.physicalSize = const Size(900, 2000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        container.read(defaultEncryptionProvider.notifier).state = false;
+        container.read(selectedEncryptionProvider.notifier).state =
+            EncryptionMethod.aesGcm;
+        container.read(selectedSignProvider.notifier).state = SignMethod.none;
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: EncryptionPage()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        const unauthenticatedNotice =
+            'Unauthenticated mode (no integrity check). Use AES-GCM or add a signature.';
+
+        // AES-GCM + Sign=None -> hidden
+        expect(find.text(unauthenticatedNotice), findsNothing);
+
+        // AES-CBC + Sign=None -> shown
+        container.read(selectedEncryptionProvider.notifier).state =
+            EncryptionMethod.aesCbc;
+        await tester.pumpAndSettle();
+        expect(find.text(unauthenticatedNotice), findsOneWidget);
+
+        // AES-CBC + Sign=RSA-PSS -> hidden
+        container.read(selectedSignProvider.notifier).state = SignMethod.rsaPss;
+        await tester.pumpAndSettle();
+        expect(find.text(unauthenticatedNotice), findsNothing);
+
+        // AES-CTR + Sign=None -> shown
+        container.read(selectedSignProvider.notifier).state = SignMethod.none;
+        container.read(selectedEncryptionProvider.notifier).state =
+            EncryptionMethod.aesCtr;
+        await tester.pumpAndSettle();
+        expect(find.text(unauthenticatedNotice), findsOneWidget);
+
+        // AES-CTR + Sign=ML-DSA -> hidden
+        container.read(selectedSignProvider.notifier).state = SignMethod.mlDsa;
+        await tester.pumpAndSettle();
+        expect(find.text(unauthenticatedNotice), findsNothing);
+      },
+    );
+
+    testWidgets(
       'horizontal swipe toggles mode ONLY on top header bar, never inside Input TextField',
       (tester) async {
         tester.view.physicalSize = const Size(900, 1800);
