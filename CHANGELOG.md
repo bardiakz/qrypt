@@ -5,10 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [5.10.0] - 2026-12-18
 
 ### Changed
-- Relicensed from MIT to Mozilla Public License 2.0 (`MPL-2.0`).
+- **Relicensed to MPL-2.0:** Migrated `qrypt` from MIT to Mozilla Public License 2.0 (`MPL-2.0`), added plain-text `SPDX-License-Identifier: MPL-2.0` headers across all Dart source/test files, and updated AppStream, RPM spec, privacy policy, README badge, and Windows Inno Setup (`LicenseFile`) metadata.
+- **Dependencies:** Bumped `qrypt_core` from `^0.1.1` to `^0.2.0` (`Apache-2.0`) and synced `flatpak/generated/sources/pubspec.json` (keeping `test_api` pinned at `0.7.15`).
+- **Documentation:** Audited `README.md`, added Flathub badge and download details, added explicit audit disclaimer, tightened decompression cap and Dart `String` memory-wiping wording, and added a `Limitations & Threat Model` subsection.
+
+### Added
+- **In-App License Dialog:** Added a `License` (`Mozilla Public License 2.0 (MPL-2.0)`) row and dialog in Settings (`AboutSettingsSection`) with repository link, online license link, and `Third-Party Licenses` (`showLicensePage`), covered by widget tests.
+- **Unauthenticated AES Mode Notice:** Added a subtle inline notice in `EncryptConfigSection` when `AES-CBC` or `AES-CTR` is selected without signing, covered by widget tests.
+- **Android Release Permission Guard:** Added `android/app/src/release/AndroidManifest.xml` removing `android.permission.INTERNET` via `tools:node="remove"` (leaving `debug`/`profile` manifests untouched).
+- **CI License Header Check:** Added `.github/workflows/license-check.yml` enforcing `MPL-2.0` + Exhibit A SPDX headers on push and pull request.
+
+### Removed
+- Removed stale tracked `tmp.md` draft and untracked `android/build/` (added `/android/build/` to `.gitignore`).
 
 ## [5.9.1] - 2026-12-17
 
