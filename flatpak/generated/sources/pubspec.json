@@ -2102,16 +2102,16 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/qrypt_core-0.1.1.tar.gz",
-        "sha256": "b5fed5b20217dc5d600a2741a39bad04ede5437e738770e3e37b90dd494f4819",
+        "url": "https://pub.dev/api/archives/qrypt_core-0.2.0.tar.gz",
+        "sha256": "8247edde9d4a50417d5fcadcc24e90bfbae4729fef49479f75d649a8f83fb4f8",
         "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/qrypt_core-0.1.1"
+        "dest": ".pub-cache/hosted/pub.dev/qrypt_core-0.2.0"
     },
     {
         "type": "inline",
-        "contents": "b5fed5b20217dc5d600a2741a39bad04ede5437e738770e3e37b90dd494f4819",
+        "contents": "8247edde9d4a50417d5fcadcc24e90bfbae4729fef49479f75d649a8f83fb4f8",
         "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "qrypt_core-0.1.1.sha256"
+        "dest-filename": "qrypt_core-0.2.0.sha256"
     },
     {
         "type": "archive",
