@@ -7,7 +7,7 @@
 
 Offline Flutter app for compressing, encrypting, signing, and obfuscating text. Built for exchanging messages over channels where end-to-end encryption is unavailable, restricted or monitored (SMS, email, forums, etc.).
 
-**⚠️ Disclaimer**: This tool is for educational and legitimate privacy use cases only. Users are responsible for compliance with local laws and regulations regarding encryption and data protection.
+**⚠️ Disclaimer**: This tool is for educational and legitimate privacy use cases only. It has not undergone a formal third-party security audit. Users are responsible for compliance with local laws and regulations regarding encryption and data protection.
 
 ---
 
