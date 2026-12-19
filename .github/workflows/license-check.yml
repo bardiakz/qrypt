@@ -42,7 +42,7 @@ jobs:
             if [[ "$header" != *"// SPDX-License-Identifier: MPL-2.0"* || "$header" != *"https://mozilla.org/MPL/2.0/"* ]]; then
               missing+=("$file")
             fi
-          done < <(git ls-files -z -- lib test integration_test)
+          done < <(git ls-files -z -- lib test integration_test tool)
 
           if (( ${#missing[@]} > 0 )); then
             echo "::error::Missing MPL-2.0 SPDX header in ${#missing[@]} file(s):"
