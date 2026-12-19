@@ -114,7 +114,7 @@ install(FILES ${NATIVE_DLLS}
         COMPONENT Runtime)
 
 # Install liboqs if present
-set(LIBOQS_WIN_X64 "${CMAKE_CURRENT_SOURCE_DIR}/../liboqs-0.16.0/windows/x86_64/oqs.dll")
+set(LIBOQS_WIN_X64 "${CMAKE_CURRENT_SOURCE_DIR}/../liboqs-0.17.0/windows/x86_64/oqs.dll")
 if(EXISTS "${LIBOQS_WIN_X64}")
   install(FILES "${LIBOQS_WIN_X64}"
           DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"

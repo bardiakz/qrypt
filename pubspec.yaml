@@ -2,7 +2,7 @@ name: qrypt
 description: "Qrypt is a flexible and privacy-first app that allows users to manually encrypt, compress, and obfuscate text — designed for use cases when encryption doesn't exist, restricted or unavailable. Qrypt puts full control in the hands of the user, enabling secure message sharing across any medium (e.g., SMS, chat, email)."
 publish_to: 'none'
 repository: 'https://github.com/bardiakz/qrypt'
-version: 5.10.0+34
+version: 5.11.0+35
 
 environment:
   sdk: ^3.8.1
@@ -11,7 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
 
-  qrypt_core: ^0.2.0
+  qrypt_core: ^0.3.0
   cupertino_icons: ^2.0.0
   flutter_riverpod: ^3.1.0
   riverpod_annotation: ^4.0.0

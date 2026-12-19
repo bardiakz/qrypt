@@ -48,6 +48,11 @@
     </screenshots>
     <launchable type="desktop-id">io.github.bardiakz.Qrypt.desktop</launchable>
     <releases>
+        <release version="5.11.0" date="2026-12-19">
+            <description>
+                <p>Upgraded the post-quantum stack to qrypt_core 0.3.0, oqs 5.0.0, and stripped 16 KB aligned liboqs 0.17.0-v4 across all platforms, synced all 4 Android jniLibs ABIs, enforced fail-closed SHA-256 verification for bundled liboqs binaries across Android, Linux, macOS, and Windows in release CI, expanded SPDX license header checks to tool/, and added Mermaid pipeline and ML-KEM diagrams to the README.</p>
+            </description>
+        </release>
         <release version="5.10.0" date="2026-12-18">
             <description>
                 <p>Relicensed Qrypt to MPL-2.0, bumped qrypt_core to 0.2.0 (Apache-2.0), added an in-app License dialog and third-party license viewer, hardened Android release builds against merged INTERNET permissions, added an inline notice for unauthenticated AES-CBC/AES-CTR modes, tightened security documentation and threat-model notes, and added automated SPDX header CI checks.</p>

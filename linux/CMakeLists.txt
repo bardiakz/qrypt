@@ -119,7 +119,7 @@ else()
 endif()
 
 # Install liboqs for the target Linux architecture if present
-set(LIBOQS_LINUX_SO "${CMAKE_CURRENT_SOURCE_DIR}/../liboqs-0.16.0/linux/${QRYPT_LINUX_ARCH}/liboqs.so")
+set(LIBOQS_LINUX_SO "${CMAKE_CURRENT_SOURCE_DIR}/../liboqs-0.17.0/linux/${QRYPT_LINUX_ARCH}/liboqs.so")
 if(EXISTS "${LIBOQS_LINUX_SO}")
   install(FILES "${LIBOQS_LINUX_SO}"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"

@@ -31,7 +31,7 @@ void main() {
 
   var libOqsAvailable = false;
   try {
-    LibOQSLoader.customPaths = LibraryPaths.fromReleaseArchive('liboqs-0.16.0');
+    LibOQSLoader.customPaths = LibraryPaths.fromReleaseArchive('liboqs-0.17.0');
     LibOQS.init();
     libOqsAvailable = true;
   } catch (_) {

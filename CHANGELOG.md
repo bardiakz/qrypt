@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.11.0] - 2026-12-19
+
+### Changed
+- **Post-Quantum Stack Upgrade (`qrypt_core ^0.3.0`, `oqs 5.0.0`, `liboqs 0.17.0`):** Migrated `qrypt_core` from `^0.2.0` to `^0.3.0` (updating transitive `oqs` from `4.4.0` to `5.0.0`), replaced `liboqs-0.16.0/` with stripped `liboqs-0.17.0/` from `liboqs-binaries` `0.17.0-v4` (all 8 64-bit Android libraries verified 16 KB page-aligned), and synced `flatpak/generated/sources/pubspec.json`, Flatpak manifests (`tag: 0.17.0`), CMake paths, build scripts, and tests.
+- **Documentation:** Added Mermaid pipeline and ML-KEM key-exchange diagrams to `README.md`, and updated `GEMINI.md` to reference `qrypt_core ^0.3.0` and `liboqs-0.17.0`.
+
+### Fixed
+- **Android 32-bit `liboqs` Sync:** Replaced stale `0.14.1-dev` `armeabi-v7a` and `x86` `liboqs.so` binaries under `android/app/src/main/jniLibs/` so all 4 Android ABIs match the verified `liboqs 0.17.0` release byte-for-byte.
+
+### Security & CI
+- **Release Checksum Verification:** Added `liboqs-0.17.0/SHA256SUMS.txt` verification across Android (all 4 ABIs, including `cmp` against `jniLibs`), Linux, macOS, and Windows in `.github/workflows/release.yml`, failing closed if any bundled binary is missing or mismatches.
+- **License Header Check Coverage:** Added `MPL-2.0` SPDX header to `tool/decompression_leak_test.dart` and included `tool/` in `.github/workflows/license-check.yml`.
+
 ## [5.10.0] - 2026-12-18
 
 ### Changed

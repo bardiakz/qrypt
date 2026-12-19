@@ -16,7 +16,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
-    LibOQSLoader.customPaths = LibraryPaths.fromReleaseArchive('liboqs-0.16.0');
+    LibOQSLoader.customPaths = LibraryPaths.fromReleaseArchive('liboqs-0.17.0');
     LibOQS.init();
   });
 

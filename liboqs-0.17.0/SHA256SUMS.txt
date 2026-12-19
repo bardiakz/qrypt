@@ -1,0 +1,11 @@
+2343e447500b615c21e351b3b022d744d27602ebfb373c0cd1118fce0ac27202  liboqs-0.17.0/linux/x86_64/liboqs.so
+d221f0b0196c3570f8af11bd100f51c5ee498ab40f6463ef69adb06e764816f1  liboqs-0.17.0/linux/aarch64/liboqs.so
+f1e8b594a0a284ceb481e1b6ba733998f8fb9f1d50320739253da705e4bb83de  liboqs-0.17.0/macos/arm64/liboqs.dylib
+fd9776196863ff24bc48720ceb5ba147e44b60c9c23a65eaba9953eecf26fbaa  liboqs-0.17.0/macos/x86_64/liboqs.dylib
+b848fcb22486e61d8760e615480ac1443e1025eedbc4782be554b40aaf1990df  liboqs-0.17.0/windows/x86_64/oqs.dll
+7632739c47d5857b9ff9e0700045a442eba7843790a957246ec06b6f76dcd3c5  liboqs-0.17.0/android/arm64-v8a/liboqs.so
+6d592490e2955e76185b68157611819031d9e98920e19296586fe7da98848219  liboqs-0.17.0/android/armeabi-v7a/liboqs.so
+f87221868d30620f688719c774bb80e49c5941384b81004a70a4efcc66afcad3  liboqs-0.17.0/android/x86_64/liboqs.so
+8c4d592fcaf23c2e8fe17756fa031407a0c2985791d197247da0c2540a91442d  liboqs-0.17.0/android/x86/liboqs.so
+f26a938a47545bf2d9f146bef78f7c93e056044ecead6a0e0d4423da7870895c  liboqs-0.17.0/ios/liboqs.xcframework/ios-arm64/liboqs.a
+433c8cfb99a10efd3822225f697090de593d9b64865a74701f153387d3fc570e  liboqs-0.17.0/ios/liboqs.xcframework/ios-arm64_x86_64-simulator/liboqs.a

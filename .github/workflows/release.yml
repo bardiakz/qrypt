@@ -134,7 +134,7 @@ jobs:
       - name: Verify bundled Android liboqs checksums
         run: |
           for abi in arm64-v8a armeabi-v7a x86_64 x86; do
-            SRC_PATH="liboqs-0.16.0/android/${abi}/liboqs.so"
+            SRC_PATH="liboqs-0.17.0/android/${abi}/liboqs.so"
             JNI_PATH="android/app/src/main/jniLibs/${abi}/liboqs.so"
             if [ ! -f "$SRC_PATH" ]; then
               echo "::error::Missing bundled liboqs binary at $SRC_PATH"
@@ -144,7 +144,7 @@ jobs:
               echo "::error::Missing Android jniLibs binary at $JNI_PATH"
               exit 1
             fi
-            EXPECTED_LINE=$(awk -v p="$SRC_PATH" '$2 == p { print; found=1 } END { exit !found }' liboqs-0.16.0/SHA256SUMS.txt)
+            EXPECTED_LINE=$(awk -v p="$SRC_PATH" '$2 == p { print; found=1 } END { exit !found }' liboqs-0.17.0/SHA256SUMS.txt)
             printf '%s\n' "$EXPECTED_LINE" | sha256sum -c -
             cmp -s "$SRC_PATH" "$JNI_PATH" || {
               echo "::error::$JNI_PATH does not match checksum-verified $SRC_PATH"
@@ -245,12 +245,12 @@ jobs:
         run: |
           flutter build linux --release
           BUNDLE_DIR="build/linux/${{ matrix.bundle_arch }}/release/bundle"
-          LIBOQS_PATH="liboqs-0.16.0/linux/${{ matrix.liboqs_arch }}/liboqs.so"
+          LIBOQS_PATH="liboqs-0.17.0/linux/${{ matrix.liboqs_arch }}/liboqs.so"
           if [ ! -f "$LIBOQS_PATH" ]; then
             echo "::error::Missing bundled liboqs binary at $LIBOQS_PATH"
             exit 1
           fi
-          EXPECTED_LINE=$(awk -v p="$LIBOQS_PATH" '$2 == p { print; found=1 } END { exit !found }' liboqs-0.16.0/SHA256SUMS.txt)
+          EXPECTED_LINE=$(awk -v p="$LIBOQS_PATH" '$2 == p { print; found=1 } END { exit !found }' liboqs-0.17.0/SHA256SUMS.txt)
           printf '%s\n' "$EXPECTED_LINE" | sha256sum -c -
           mkdir -p "$BUNDLE_DIR/lib"
           cp "$LIBOQS_PATH" "$BUNDLE_DIR/lib/"
@@ -486,16 +486,16 @@ jobs:
           if [ -d "$APP_NAME" ]; then
             mkdir -p "$APP_NAME/Contents/Frameworks"
             LIBOQS_PATH=""
-            if [ -f "liboqs-0.16.0/macos/arm64/liboqs.dylib" ]; then
-              LIBOQS_PATH="liboqs-0.16.0/macos/arm64/liboqs.dylib"
-            elif [ -f "liboqs-0.16.0/macos/x86_64/liboqs.dylib" ]; then
-              LIBOQS_PATH="liboqs-0.16.0/macos/x86_64/liboqs.dylib"
+            if [ -f "liboqs-0.17.0/macos/arm64/liboqs.dylib" ]; then
+              LIBOQS_PATH="liboqs-0.17.0/macos/arm64/liboqs.dylib"
+            elif [ -f "liboqs-0.17.0/macos/x86_64/liboqs.dylib" ]; then
+              LIBOQS_PATH="liboqs-0.17.0/macos/x86_64/liboqs.dylib"
             fi
             if [ -z "$LIBOQS_PATH" ]; then
-              echo "::error::Missing bundled macOS liboqs.dylib under liboqs-0.16.0/macos/"
+              echo "::error::Missing bundled macOS liboqs.dylib under liboqs-0.17.0/macos/"
               exit 1
             fi
-            EXPECTED_LINE=$(awk -v p="$LIBOQS_PATH" '$2 == p { print; found=1 } END { exit !found }' liboqs-0.16.0/SHA256SUMS.txt)
+            EXPECTED_LINE=$(awk -v p="$LIBOQS_PATH" '$2 == p { print; found=1 } END { exit !found }' liboqs-0.17.0/SHA256SUMS.txt)
             printf '%s\n' "$EXPECTED_LINE" | shasum -a 256 -c -
             cp "$LIBOQS_PATH" "$APP_NAME/Contents/Frameworks/"
             codesign --force --sign - --timestamp=none "$APP_NAME/Contents/Frameworks/liboqs.dylib"
@@ -561,16 +561,16 @@ jobs:
         run: |
           $rawVersion = Select-String -Path "pubspec.yaml" -Pattern "^version:\s*(\S+)" | ForEach-Object { $_.Matches.Groups[1].Value.Split('+')[0] }
           if (-not $rawVersion) { throw "Could not determine version from pubspec.yaml" }
-          $liboqsRel = "liboqs-0.16.0/windows/x86_64/oqs.dll"
-          $liboqsPath = "liboqs-0.16.0\windows\x86_64\oqs.dll"
+          $liboqsRel = "liboqs-0.17.0/windows/x86_64/oqs.dll"
+          $liboqsPath = "liboqs-0.17.0\windows\x86_64\oqs.dll"
           if (-not (Test-Path $liboqsPath)) {
             throw "Missing bundled liboqs binary at $liboqsPath"
           }
-          $entry = Get-Content "liboqs-0.16.0\SHA256SUMS.txt" | ForEach-Object {
+          $entry = Get-Content "liboqs-0.17.0\SHA256SUMS.txt" | ForEach-Object {
             $parts = $_ -split '\s+', 2
             if ($parts.Count -eq 2 -and $parts[1] -eq $liboqsRel) { $parts[0] }
           } | Select-Object -First 1
-          if (-not $entry) { throw "Missing SHA-256 entry for $liboqsRel in liboqs-0.16.0/SHA256SUMS.txt" }
+          if (-not $entry) { throw "Missing SHA-256 entry for $liboqsRel in liboqs-0.17.0/SHA256SUMS.txt" }
           $actual = (Get-FileHash -Path $liboqsPath -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -ne $entry.ToLowerInvariant()) {
             throw "SHA-256 mismatch for ${liboqsRel}: expected $entry, got $actual"

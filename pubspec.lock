@@ -600,10 +600,10 @@ packages:
     dependency: transitive
     description:
       name: oqs
-      sha256: "3f37adcc13b85193e9c1ad043f4cc4e7d906b8fa9b6a3b79bb2abab527fc8b4f"
+      sha256: "41d77eb84d12b1db6b56513f0d11e4fc0bd8ec105ba9cd46e382e3ee254e6489"
       url: "https://pub.dev"
     source: hosted
-    version: "4.4.0"
+    version: "5.0.0"
   package_config:
     dependency: transitive
     description:
@@ -768,10 +768,10 @@ packages:
     dependency: "direct main"
     description:
       name: qrypt_core
-      sha256: "8247edde9d4a50417d5fcadcc24e90bfbae4729fef49479f75d649a8f83fb4f8"
+      sha256: "364378660148570f7b47ceac654f37f3fdcea39b6743533954231c0c7ff5bf6c"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.3.0"
   record_use:
     dependency: transitive
     description:

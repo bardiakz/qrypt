@@ -3,7 +3,7 @@
 Supplement to `AGENTS.md` capturing key architecture, UX invariants, testing quirks, and release workflow details.
 
 ## Architecture & Recent Refactors (`v5.9.0+`)
-- **Standalone Pure-Dart `qrypt_core` Package (`qrypt_core: ^0.2.0`, `lib/qrypt_core.dart`)**:
+- **Standalone Pure-Dart `qrypt_core` Package (`qrypt_core: ^0.3.0`, `lib/qrypt_core.dart`)**:
   - The stateless, pure-Dart cryptographic/pipeline core now lives in the external pub package `package:qrypt_core` (`bardiakz/qrypt_core`), re-exported by `lib/qrypt_core.dart` and verified against duplicate core files by `test/compatibility/qrypt_core_boundary_test.dart`.
   - External consumers (CLI tools, messaging apps, standalone Dart services) bootstrap `qrypt_core` with `QryptCore.initialize(...)` and supply saved AES keys for trial decryption only when desired via `AesKeyResolver` (`StaticAesKeyResolver` or a custom implementation).
   - Stateless crypto bases (`RsaCryptoService`, `KemCryptoService`, `MlDsaCryptoService`) live in `package:qrypt_core`; storage-backed app wrappers (`RSAKeyService`, `KemKeyService`, `MlDsaKeyService`) extend them in `qrypt/lib/services/`. Similarly, `ObfuscationService` accepts optional `legacyMapOverrides` (forwarded by `Obfuscate.setAllMaps()` from `ObfuscationMapRepository`).
@@ -30,7 +30,7 @@ Supplement to `AGENTS.md` capturing key architecture, UX invariants, testing qui
   - `AppDataResetService.clearAllData` centralizes permanent erasure ("Clear All Saved Data"): cancels pending clipboard clear, wipes `Qrypt` buffers, zeroes owned ML-KEM/ML-DSA secret key byte buffers, resets all key/text providers, increments `memoryWipeNonceProvider` (which also refreshes `ObfuscationMapSettingsSection`), deletes `qryptSecureStorage`, reloads custom maps, and restores `ScreenSecurityService`.
 
 ## Native Crypto & Platform Notes
-- Post-quantum KEM/DSA uses `package:oqs` backed by `liboqs-0.16.0` loaded via `OqsLoader` (`lib/services/oqs_loader_io.dart` on native, stubbed on Web); both `OqsLoader.initialize` and `Compression.setNativeLibPaths` accept optional explicit path/search-directory overrides for standalone pure-Dart usage outside a Flutter bundle.
+- Post-quantum KEM/DSA uses `package:oqs` backed by `liboqs-0.17.0` loaded via `OqsLoader` (`lib/services/oqs_loader_io.dart` on native, stubbed on Web); both `OqsLoader.initialize` and `Compression.setNativeLibPaths` accept optional explicit path/search-directory overrides for standalone pure-Dart usage outside a Flutter bundle.
 - Android release manifest (`android/app/src/main/AndroidManifest.xml`) disables backups (`android:allowBackup="false"`, `android:fullBackupContent="false"`, `dataExtractionRules`) and omits `INTERNET` permission.
 
 ## Testing & Analyzer Gotchas

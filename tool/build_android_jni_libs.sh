@@ -80,8 +80,8 @@ for ABI in "${ABIS[@]}"; do
     fi
 
     cp "$BUILD_OQS/lib/liboqs.so" "$OUT_DIR/liboqs.so"
-    mkdir -p "$ROOT_DIR/liboqs-0.16.0/android/$ABI"
-    cp "$BUILD_OQS/lib/liboqs.so" "$ROOT_DIR/liboqs-0.16.0/android/$ABI/liboqs.so"
+    mkdir -p "$ROOT_DIR/liboqs-0.17.0/android/$ABI"
+    cp "$BUILD_OQS/lib/liboqs.so" "$ROOT_DIR/liboqs-0.17.0/android/$ABI/liboqs.so"
     rm -rf "$BUILD_OQS"
   fi
 done
