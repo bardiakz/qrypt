@@ -224,9 +224,12 @@ jobs:
         run: |
           flutter build linux --release
           BUNDLE_DIR="build/linux/${{ matrix.bundle_arch }}/release/bundle"
-          if [ -f "liboqs-0.16.0/linux/${{ matrix.liboqs_arch }}/liboqs.so" ]; then
+          LIBOQS_PATH="liboqs-0.16.0/linux/${{ matrix.liboqs_arch }}/liboqs.so"
+          if [ -f "$LIBOQS_PATH" ]; then
+            EXPECTED_LINE=$(awk -v p="$LIBOQS_PATH" '$2 == p { print; found=1 } END { exit !found }' liboqs-0.16.0/SHA256SUMS.txt)
+            printf '%s\n' "$EXPECTED_LINE" | sha256sum -c -
             mkdir -p "$BUNDLE_DIR/lib"
-            cp "liboqs-0.16.0/linux/${{ matrix.liboqs_arch }}/liboqs.so" "$BUNDLE_DIR/lib/"
+            cp "$LIBOQS_PATH" "$BUNDLE_DIR/lib/"
           fi
           rm -rf "$BUNDLE_DIR/data/flutter_assets/native_libs"
           file "$BUNDLE_DIR/lib"/*.so
@@ -459,10 +462,16 @@ jobs:
           APP_NAME=$(ls -d build/macos/Build/Products/Release/*.app 2>/dev/null | head -n 1)
           if [ -d "$APP_NAME" ]; then
             mkdir -p "$APP_NAME/Contents/Frameworks"
+            LIBOQS_PATH=""
             if [ -f "liboqs-0.16.0/macos/arm64/liboqs.dylib" ]; then
-              cp "liboqs-0.16.0/macos/arm64/liboqs.dylib" "$APP_NAME/Contents/Frameworks/"
+              LIBOQS_PATH="liboqs-0.16.0/macos/arm64/liboqs.dylib"
             elif [ -f "liboqs-0.16.0/macos/x86_64/liboqs.dylib" ]; then
-              cp "liboqs-0.16.0/macos/x86_64/liboqs.dylib" "$APP_NAME/Contents/Frameworks/"
+              LIBOQS_PATH="liboqs-0.16.0/macos/x86_64/liboqs.dylib"
+            fi
+            if [ -n "$LIBOQS_PATH" ]; then
+              EXPECTED_LINE=$(awk -v p="$LIBOQS_PATH" '$2 == p { print; found=1 } END { exit !found }' liboqs-0.16.0/SHA256SUMS.txt)
+              printf '%s\n' "$EXPECTED_LINE" | shasum -a 256 -c -
+              cp "$LIBOQS_PATH" "$APP_NAME/Contents/Frameworks/"
             fi
             if [ -f "$APP_NAME/Contents/Frameworks/liboqs.dylib" ]; then
               codesign --force --sign - --timestamp=none "$APP_NAME/Contents/Frameworks/liboqs.dylib"
@@ -529,8 +538,20 @@ jobs:
         run: |
           $rawVersion = Select-String -Path "pubspec.yaml" -Pattern "^version:\s*(\S+)" | ForEach-Object { $_.Matches.Groups[1].Value.Split('+')[0] }
           if (-not $rawVersion) { throw "Could not determine version from pubspec.yaml" }
-          if (Test-Path "liboqs-0.16.0\windows\x86_64\oqs.dll") {
-            Copy-Item "liboqs-0.16.0\windows\x86_64\oqs.dll" -Destination "build\windows\x64\runner\Release\" -Force
+          $liboqsRel = "liboqs-0.16.0/windows/x86_64/oqs.dll"
+          $liboqsPath = "liboqs-0.16.0\windows\x86_64\oqs.dll"
+          if (Test-Path $liboqsPath) {
+            $entry = Get-Content "liboqs-0.16.0\SHA256SUMS.txt" | ForEach-Object {
+              $parts = $_ -split '\s+', 2
+              if ($parts.Count -eq 2 -and $parts[1] -eq $liboqsRel) { $parts[0] }
+            } | Select-Object -First 1
+            if (-not $entry) { throw "Missing SHA-256 entry for $liboqsRel in liboqs-0.16.0/SHA256SUMS.txt" }
+            $actual = (Get-FileHash -Path $liboqsPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $entry.ToLowerInvariant()) {
+              throw "SHA-256 mismatch for ${liboqsRel}: expected $entry, got $actual"
+            }
+            Write-Host "Verified SHA-256 for $liboqsRel ($actual)"
+            Copy-Item $liboqsPath -Destination "build\windows\x64\runner\Release\" -Force
           }
           Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "qrypt-v$rawVersion-windows-x64.zip" -Force
 
