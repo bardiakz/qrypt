@@ -56,21 +56,39 @@ Signatures follow an **Encrypt-then-Sign (EtS)** pipeline, can be combined with 
 
 Default preset: `AES-GCM • GZip • EN2 • Tag`
 
-```text
-Input Text -> Compression* -> Encryption -> Digital Signing -> Obfuscation -> Output (+ optional 6-char tag)
+```mermaid
+flowchart LR
+  A["Input Text"] --> B["Compression*"]
+  B --> C["Encryption"]
+  C --> D["Signing (EtS)"]
+  D --> E["Prepend Tag"]
+  E --> F["Obfuscation"]
+  F --> G["Output"]
 ```
 
-*\*Locked to `None` when using ML-KEM.*
+- **Compression:** `GZip`, `Zstd`, `Brotli`, `LZ4`, or `None` *(\*locked to `None` when using ML-KEM)*
+- **Encryption:** `AES-GCM`, `AES-CBC`, `AES-CTR`, `RSA-OAEP-256`, `ML-KEM`, or `None`
+- **Signing:** `ML-DSA`, `RSA-PSS`, or `None` *(Encrypt-then-Sign)*
+- **Tag:** Optional 6-character HMAC routing hint prepended before obfuscation
+- **Obfuscation:** `EN1`/`EN2`, `FA1`/`FA2`, custom maps, `Base64`, `ROT13`, `XOR`, or `None`
 
 ---
 
 ## Key Exchange Flow (ML-KEM)
 
-1. Receiver generates an ML-KEM key pair (`512`, `768`, or `1024`) and shares the public key.
-2. Sender encapsulates a 32-byte shared secret against that public key and sends the resulting KEM ciphertext (optionally signed with ML-DSA or RSA-PSS to prevent MITM).
-3. Receiver decapsulates the ciphertext with their private key to derive the same 32-byte secret.
+```mermaid
+sequenceDiagram
+  participant Alice as Alice (Sender)
+  participant Bob as Bob (Receiver)
+  Note over Bob: 1. Generate ML-KEM key pair (512 / 768 / 1024)
+  Bob->>Alice: Public Key
+  Note over Alice: 2. Encapsulate → 32B Secret + KEM Ciphertext
+  Alice->>Bob: KEM Ciphertext (optionally signed)
+  Note over Bob: 3. Decapsulate → 32B Secret
+  Note over Alice,Bob: Both can save the 32B secret as a 256-bit AES key
+```
 
-Both sides can save the derived 32-byte secret directly as a 256-bit AES key in one tap.
+Sign the KEM package with **ML-DSA** or **RSA-PSS** to verify sender identity and mitigate MITM attacks.
 
 ---
 
