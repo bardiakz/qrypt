@@ -404,6 +404,14 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('importMap rejects nested bundles without recursing', () async {
+      const nestedBundle = '{"maps":[{"maps":[]}]}';
+      await expectLater(
+        () => CustomMapStorageService.instance.importMap(nestedBundle),
+        throwsFormatException,
+      );
+    });
   });
 
   group('Settings & Presets Safety', () {

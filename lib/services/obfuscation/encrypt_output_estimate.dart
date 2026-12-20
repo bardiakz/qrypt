@@ -5,10 +5,24 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import 'dart:convert';
-
 import 'package:obfuscate/obfuscate.dart' as obfs;
 import 'package:qrypt_core/qrypt_core.dart';
+
+int _utf8ByteLength(String text) {
+  var total = 0;
+  for (final rune in text.runes) {
+    if (rune <= 0x7F) {
+      total += 1;
+    } else if (rune <= 0x7FF) {
+      total += 2;
+    } else if (rune <= 0xFFFF) {
+      total += 3;
+    } else {
+      total += 4;
+    }
+  }
+  return total;
+}
 
 int _unsignedLeb128Length(int value) {
   var v = value;
@@ -72,7 +86,7 @@ String? estimateEncryptOutputLabel({
     return null;
   }
 
-  final plainLen = utf8.encode(plaintext).length;
+  final plainLen = _utf8ByteLength(plaintext);
   final isCompressed =
       compression != CompressionMethod.none &&
       encryption != EncryptionMethod.mlKem;

@@ -362,7 +362,14 @@ class CustomMapStorageService {
       if (first is! Map) {
         throw const FormatException('Invalid map entry in bundle');
       }
-      return importMap(jsonEncode(Map<String, dynamic>.from(first)));
+      try {
+        final profile = CustomObfuscationProfile.fromShareJson(
+          Map<String, dynamic>.from(first),
+        );
+        return await saveProfile(profile);
+      } on obfs.ObfuscationException catch (e) {
+        throw FormatException(e.message);
+      }
     }
 
     try {

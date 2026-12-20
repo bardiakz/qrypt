@@ -186,7 +186,9 @@ class _DecryptTagPreviewSectionState
     _lastInput = text;
     _debounce?.cancel();
     if (text.isEmpty) {
-      _info = const DetectedTagInfo(kind: DetectedTagKind.empty);
+      setState(() {
+        _info = const DetectedTagInfo(kind: DetectedTagKind.empty);
+      });
       return;
     }
     _debounce = Timer(const Duration(milliseconds: 150), () {
@@ -199,8 +201,9 @@ class _DecryptTagPreviewSectionState
 
   @override
   Widget build(BuildContext context) {
-    final rawInput = ref.watch(inputTextProvider);
-    _scheduleClassification(rawInput);
+    ref.listen<String>(inputTextProvider, (_, next) {
+      _scheduleClassification(next);
+    });
 
     final showChip = _info.kind != DetectedTagKind.empty;
     final showAesChip = _info.shouldShowAesKeyChip;
