@@ -1,0 +1,97 @@
+name: CI
+
+'on':
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-ubuntu:
+    name: Analyze, Artifact Check & Full Test (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Verify Android jniLibs and no stale bin/
+        shell: bash
+        run: |
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            f="android/app/src/main/jniLibs/${abi}/liboqs.so"
+            if [ ! -f "$f" ]; then
+              echo "::error::Missing Android jniLibs binary: $f"
+              exit 1
+            fi
+          done
+          if [ -n "$(git ls-files bin/)" ]; then
+            echo "::error::Tracked files found under bin/"
+            git ls-files bin/
+            exit 1
+          fi
+          if [ -d bin ]; then
+            echo "::error::Stale bin/ directory exists"
+            exit 1
+          fi
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run full test suite (fail on [oqs] Warning)
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test 2>&1 | tee test_output.log
+          if grep -q '\[oqs\] Warning:' test_output.log; then
+            echo "::error::Detected liboqs version mismatch warning during tests."
+            exit 1
+          fi
+
+  liboqs-smoke:
+    name: Native liboqs Smoke Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run native liboqs smoke test (fail on [oqs] Warning)
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test test/integration/liboqs_native_smoke_test.dart 2>&1 | tee smoke_output.log
+          if grep -q '\[oqs\] Warning:' smoke_output.log; then
+            echo "::error::Detected liboqs version mismatch warning during smoke test."
+            exit 1
+          fi
