@@ -186,6 +186,97 @@ class CustomMapStorageService {
     return saveProfile(newProfile, skipCollisionCheck: skipCollisionCheck);
   }
 
+  /// Updates an existing supported custom profile in place, preserving its
+  /// original [CustomObfuscationProfile.id] and
+  /// [CustomObfuscationProfile.createdAt].
+  Future<CustomObfuscationProfile> updateProfile(
+    CustomObfuscationProfile updated, {
+    bool skipCollisionCheck = false,
+  }) async {
+    await initialize();
+    if (_loadFailed) {
+      throw StateError(
+        'Cannot update custom profile because existing stored profiles could not be loaded safely.',
+      );
+    }
+
+    final existingIndex = _cachedProfiles.indexWhere((p) => p.id == updated.id);
+    if (existingIndex == -1) {
+      throw StateError(
+        'Cannot update custom profile "${updated.name}": no profile found with id "${updated.id}".',
+      );
+    }
+
+    final existing = _cachedProfiles[existingIndex];
+    final trimmedName = updated.name.trim();
+    if (trimmedName.isEmpty) {
+      throw const FormatException('Profile name must not be empty.');
+    }
+
+    final CustomObfuscationProfile preserved;
+    switch (updated.payload) {
+      case final V2MapPayload p:
+        final problems = ObfuscationService.validateV2Map(p.map);
+        if (problems.isNotEmpty) {
+          throw FormatException('Invalid map rules:\n${problems.join('\n')}');
+        }
+        preserved = CustomObfuscationProfile(
+          id: existing.id,
+          name: trimmedName,
+          map: Map.unmodifiable(p.map),
+          poolsVersion: p.poolsVersion,
+          createdAt: existing.createdAt,
+        );
+      case final SlotSeedPayload p:
+        try {
+          ObfuscationService.buildSlotCodec(
+            p.seed,
+            customTemplates: p.customTemplates,
+          );
+        } on obfs.ObfuscationException catch (e) {
+          throw FormatException(e.message);
+        }
+        preserved = CustomObfuscationProfile.slotSeed(
+          id: existing.id,
+          name: trimmedName,
+          seed: p.seed,
+          customTemplates: p.customTemplates,
+          createdAt: existing.createdAt,
+        );
+      case final UnsupportedCustomPayload p:
+        throw UnsupportedError(
+          'Cannot update unsupported custom profile "${p.kind}": ${p.reason}',
+        );
+    }
+
+    for (final other in _cachedProfiles) {
+      if (other.id != preserved.id &&
+          other.contentSignature == preserved.contentSignature) {
+        throw StateError(
+          'A custom profile with identical content already exists ("${other.name}")',
+        );
+      }
+    }
+
+    if (!skipCollisionCheck) {
+      final collision = TagManager.checkCustomProfileCollisions(
+        preserved,
+        excludeProfileId: preserved.id,
+      );
+      if (collision != null) {
+        throw StateError('Custom profile tag collision detected: $collision');
+      }
+    }
+
+    final nextList = List<CustomObfuscationProfile>.from(_cachedProfiles);
+    nextList[existingIndex] = preserved;
+
+    await _persist(nextList);
+    _setProfiles(nextList);
+
+    return preserved;
+  }
+
   /// Deletes a saved custom profile by ID while preserving any remaining
   /// [UnsupportedCustomPayload] entries verbatim.
   Future<void> deleteMap(String id) async {

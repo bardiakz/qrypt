@@ -21,6 +21,7 @@ import '../ml_kem/kem_key_selector.dart';
 import '../rsa/rsa_key_selector.dart';
 import 'auto_detect_aes_key_chip.dart';
 import 'custom_aes_key_field.dart';
+import 'decrypt_tag_preview_chip.dart';
 import 'public_key_share_sections.dart';
 
 /// Configuration controls and primary Decrypt action button for Decrypt mode.
@@ -69,13 +70,16 @@ class DecryptConfigSection extends ConsumerWidget {
         ),
         if (autoDetectTag) ...[
           const SizedBox(height: AppConstants.smallPadding),
-          AutoDetectAesKeyChip(
+          DecryptTagPreviewSection(
             primaryColor: primaryColor,
-            onKeySelected: (key) {
-              ref.read(selectedAESDecryptKeyProvider.notifier).state = key;
-              customDecryptAesKeyController.text = key.key;
-              ref.read(customDecryptAesKeyProvider.notifier).state = key.key;
-            },
+            aesKeyChip: AutoDetectAesKeyChip(
+              primaryColor: primaryColor,
+              onKeySelected: (key) {
+                ref.read(selectedAESDecryptKeyProvider.notifier).state = key;
+                customDecryptAesKeyController.text = key.key;
+                ref.read(customDecryptAesKeyProvider.notifier).state = key.key;
+              },
+            ),
           ),
           AutoDetectPublicKeyShareSection(primaryColor: primaryColor),
         ],

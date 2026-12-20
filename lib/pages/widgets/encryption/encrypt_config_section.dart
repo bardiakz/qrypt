@@ -14,6 +14,7 @@ import '../../../providers/aes_providers.dart';
 import '../../../providers/encryption_providers.dart';
 import '../../../resources/constants.dart';
 import '../../../resources/global_resources.dart';
+import '../../../services/obfuscation/encrypt_output_estimate.dart';
 import '../Dropdown_button_forms.dart';
 import '../aes/aes_key_selector.dart';
 import '../ml_dsa/ml_dsa_key_selector.dart';
@@ -53,8 +54,31 @@ class EncryptConfigSection extends ConsumerWidget {
     final selectedCompression = ref.watch(selectedCompressionProvider);
     final selectedSign = ref.watch(selectedSignProvider);
     final selectedEncryptKey = ref.watch(selectedAESEncryptKeyProvider);
+    final selectedCustomProfile = ref.watch(selectedCustomMapProvider);
+    final inputText = ref.watch(inputTextProvider);
     final isCustomEncryptKey =
         selectedEncryptKey == null || selectedEncryptKey.isCustom;
+
+    final effectiveEnc = defaultEncryption
+        ? EncryptionMethod.aesGcm
+        : selectedEncryption;
+    final effectiveComp = defaultEncryption
+        ? CompressionMethod.gZip
+        : selectedCompression;
+    final effectiveSign = defaultEncryption ? SignMethod.none : selectedSign;
+    final effectiveObf = defaultEncryption
+        ? ObfuscationService.defaultMethod
+        : encryptObfuscation;
+    final effectiveUseTag = defaultEncryption ? true : useTagManually;
+    final outputEstimate = estimateEncryptOutputLabel(
+      plaintext: inputText,
+      encryption: effectiveEnc,
+      compression: effectiveComp,
+      sign: effectiveSign,
+      obfuscation: effectiveObf,
+      useTag: effectiveUseTag,
+      customProfile: selectedCustomProfile,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -371,7 +395,36 @@ class EncryptConfigSection extends ConsumerWidget {
           ],
         ],
 
-        const SizedBox(height: AppConstants.defaultPadding),
+        if (outputEstimate != null) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.defaultPadding,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.straighten,
+                  size: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Estimated output: $outputEstimate',
+                    key: const ValueKey('encrypt-output-estimate'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppConstants.smallPadding),
+        ] else
+          const SizedBox(height: AppConstants.defaultPadding),
 
         // Primary Encrypt Action Button
         Container(

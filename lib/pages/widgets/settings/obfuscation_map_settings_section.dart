@@ -10,10 +10,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:qrypt_core/qrypt_core.dart';
+import '../../../providers/encryption_providers.dart';
 import '../../../providers/resource_providers.dart';
 import '../../../services/obfuscation/custom_map_storage_service.dart';
 import '../../../services/obfuscation/custom_profile_labels.dart';
 import '../qr/qr_share_dialog.dart';
+import 'edit_custom_profile_dialog.dart';
 import 'generate_random_map_dialog.dart';
 import 'import_custom_map_dialog.dart';
 
@@ -127,6 +129,13 @@ class _ObfuscationMapSettingsSectionState
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (supported)
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined),
+                              tooltip: 'Edit',
+                              onPressed: () =>
+                                  _showEditProfileDialog(context, p),
+                            ),
                           if (bareSeed != null)
                             IconButton(
                               icon: const Icon(Icons.copy),
@@ -184,6 +193,26 @@ class _ObfuscationMapSettingsSectionState
           content: Text('Custom map "${profile.name}" generated and saved'),
         ),
       );
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _showEditProfileDialog(
+    BuildContext context,
+    CustomObfuscationProfile profile,
+  ) async {
+    if (!profile.isSupported) return;
+    final updated = await showDialog<CustomObfuscationProfile>(
+      context: context,
+      builder: (context) => EditCustomProfileDialog(profile: profile),
+    );
+    if (updated != null && context.mounted) {
+      if (ref.read(selectedCustomMapProvider)?.id == updated.id) {
+        ref.read(selectedCustomMapProvider.notifier).state = updated;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Updated "${updated.name}"')));
       if (mounted) setState(() {});
     }
   }

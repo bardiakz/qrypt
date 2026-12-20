@@ -5,14 +5,13 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:obfuscate/obfuscate.dart' as obfs;
 import 'package:qrypt_core/qrypt_core.dart';
 
 import '../../../services/obfuscation/custom_map_storage_service.dart';
 import '../../../services/obfuscation/custom_profile_labels.dart';
+import 'slot_template_editor.dart';
 
 enum _CreateMode { slotSeed, classicV2 }
 
@@ -40,17 +39,6 @@ class _GenerateRandomMapDialogState extends State<GenerateRandomMapDialog> {
     ('georgian', 'Georgian Characters (33 chars)'),
     ('hiragana', 'Hiragana Characters (58 chars)'),
   ];
-
-  static final Uint8List _previewBytes = Uint8List.fromList([
-    12,
-    45,
-    78,
-    102,
-    134,
-    167,
-    199,
-    223,
-  ]);
 
   late final TextEditingController _nameController;
   late final TextEditingController _customTemplatesController;
@@ -88,32 +76,16 @@ class _GenerateRandomMapDialogState extends State<GenerateRandomMapDialog> {
     return obfs.SlotSeed.generate(pool: pool, revision: pool.latestRevision);
   }
 
-  List<String>? _parseCustomTemplateLines() {
-    final raw = _customTemplatesController.text;
-    final lines = raw
-        .split('\n')
-        .map((line) => line.trim())
-        .where((line) => line.isNotEmpty)
-        .toList();
-    return lines.isEmpty ? null : lines;
-  }
+  List<String>? _parseCustomTemplateLines() =>
+      parseSlotTemplateLines(_customTemplatesController.text);
 
   void _refreshPreview() {
-    final customTemplates = _parseCustomTemplateLines();
-    try {
-      final codec = ObfuscationService.buildSlotCodec(
-        _slotSeed,
-        customTemplates: customTemplates,
-      );
-      _previewText = codec.obfuscateBytes(_previewBytes);
-      _templateErrorText = null;
-    } on FormatException catch (e) {
-      _previewText = '';
-      _templateErrorText = e.message;
-    } on obfs.ObfuscationException catch (e) {
-      _previewText = '';
-      _templateErrorText = e.message;
-    }
+    final result = evaluateSlotTemplatePreview(
+      _slotSeed,
+      _customTemplatesController.text,
+    );
+    _previewText = result.preview;
+    _templateErrorText = result.error;
   }
 
   String _defaultNameForSlotPool(String poolId) {
@@ -173,12 +145,6 @@ class _GenerateRandomMapDialogState extends State<GenerateRandomMapDialog> {
   Widget _buildSlotSeedFields(BuildContext context) {
     final poolOptions = SlotPoolRegistry.all;
     final meta = SlotPoolRegistry.metadataFor(_selectedSlotPoolId);
-    final slotLegend = meta == null
-        ? ''
-        : [
-            for (var i = 0; i < meta.slotLabels.length; i++)
-              '{$i}: ${meta.slotLabels[i]}',
-          ].join(', ');
     final isRtl = meta?.language == 'fa';
 
     return Column(
@@ -248,37 +214,7 @@ class _GenerateRandomMapDialogState extends State<GenerateRandomMapDialog> {
         ),
         if (_previewText.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Sample preview',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Directionality(
-                  textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
-                  child: Text(
-                    _previewText,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          SlotSamplePreviewBox(previewText: _previewText, isRtl: isRtl),
         ],
         const SizedBox(height: 8),
         ExpansionTile(
@@ -289,31 +225,11 @@ class _GenerateRandomMapDialogState extends State<GenerateRandomMapDialog> {
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Slots: $slotLegend\n'
-                'Enter 1–${SlotPoolRegistry.maxCustomTemplates} patterns (one per line). '
-                'Placeholders must appear once each in ascending order.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
+            SlotTemplateEditorFields(
+              poolId: _selectedSlotPoolId,
               controller: _customTemplatesController,
-              maxLines: 4,
+              errorText: _templateErrorText,
               onChanged: (_) => setState(_refreshPreview),
-              decoration: InputDecoration(
-                hintText: meta != null && meta.slotLabels.length == 1
-                    ? 'Leave blank for default ("{0}")'
-                    : 'Leave blank for built-in rotating templates',
-                border: const OutlineInputBorder(),
-                errorText: _templateErrorText,
-                errorMaxLines: 3,
-              ),
             ),
           ],
         ),
