@@ -328,9 +328,12 @@ void main() {
     test(
       'checkCustomMapCollisions pre-flights map against built-in and custom tags',
       () {
-        final map = V2MapGenerator.generate('latin');
+        final map = V2MapGenerator.fromPassphrase(
+          'latin',
+          'qrypt-collision-test-seed',
+        );
         final collision = TagManager.checkCustomMapCollisions(map);
-        // Fresh random map should not collide with built-in tags
+        // Fresh deterministic map should not collide with built-in tags
         expect(collision, isNull);
       },
     );
