@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.12.0] - 2026-12-20
+
+### Added
+- **Positional Slot Obfuscation (`qrypt_core ^0.4.0`, `obfuscate ^1.3.0`):** Integrated the four new built-in byte-to-word and rotating-sentence obfuscation modes (`en2v3`, `fa2v3`, `en3`, `fa3`) across encryption, decryption, and tag auto-detection.
+- **Custom Slot Seed Profiles (`obfslot:`):** Upgraded custom profile creation, storage, picking, settings, QR sharing, and import to support `SlotSeedPayload` (defaulting to Slot Seed mode with live preview, optional custom sentence templates, bare `obfslot:` copy/import, and `v: 2` share bundles) alongside existing Classic v2 maps.
+- **Forward-Safe Profile Handling:** Preserved unrecognized future custom profiles (`UnsupportedCustomPayload`) in storage verbatim, gated export/QR/selection actions on supported profiles, and surfaced profile type badges in `CustomMapDropdownButtonForm` and picker dialogs.
+
+### Changed
+- **SDK & Dependencies:** Raised Dart SDK constraint from `^3.8.1` to `^3.11.0`, bumped `qrypt_core` from `^0.3.0` to `^0.4.0` and `obfuscate` from `^1.0.1` to `^1.3.0` (updating transitive `test_api` to `0.7.16`), and synced `flatpak/generated/sources/pubspec.json`.
+- **Repository & Test Hygiene:** Added `test/flutter_test_config.dart` calling `OqsLoader.initialize()` so tests explicitly target `liboqs-0.17.0`, made the `checkCustomMapCollisions` test deterministic via `V2MapGenerator.fromPassphrase`, and pinned LF line endings for generated plugin registrant files in `.gitattributes`.
+
 ## [5.11.0] - 2026-12-19
 
 ### Changed
