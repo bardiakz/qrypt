@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.14.0] - 2026-12-20
+
+### Added
+- **Live Decrypt Tag Preview:** Added a debounced (150ms), bounded O(1) prefix-scanning tag preview chip in Auto-Detect Decrypt mode (`DecryptTagPreviewSection`) covering built-in text/slot tags and custom profiles, hiding `AutoDetectAesKeyChip` when a non-AES tag is clearly detected, and refreshing live when custom profiles change.
+- **In-Place Custom Profile Editing:** Added `CustomMapStorageService.updateProfile` (preserving original `id`/`createdAt`, validating payloads, deduplicating `contentSignature`, excluding self via `excludeProfileId`, and rejecting `UnsupportedCustomPayload`) and `EditCustomProfileDialog` (renaming v2 maps, editing name + `customTemplates` on slot profiles via shared `SlotTemplateEditorFields`, and updating `selectedCustomMapProvider` immediately).
+- **Encrypt Output Estimate:** Added a compact 1-line word-count estimate (`estimateEncryptOutputLabel`) in Encrypt mode for positional slot and word-based methods (honestly labeled `"≤ N words (before compression)"` when compressed and noting excluded key/signature wrappers).
+- **Cross-Platform CI & Native `liboqs` Smoke Test:** Added `.github/workflows/ci.yml` (`ubuntu-latest`, `windows-latest`, `macos-latest`) verifying all 4 Android `jniLibs` ABIs, no stale `bin/` directory, `flutter analyze`, full tests on Ubuntu, and `test/integration/liboqs_native_smoke_test.dart` (`liboqs 0.17.x`, ML-KEM-768 + ML-DSA-65 round-trips with `en3`/`fa3`, failing closed on `[oqs] Warning:`).
+
+### Changed
+- **Manual Encryption Default:** Changed `selectedEncryptionProvider` default from `EncryptionMethod.none` to `EncryptionMethod.aesGcm`.
+- **Documentation:** Updated `README.md` (slot/sentence modes, `obfslot:` profiles, `1,680` tag combinations, `EN2 (v2)` default preset, `AES-GCM` manual default), updated `GEMINI.md`, and added `docs/obfuscation.md` documenting wire formats and design decisions.
+
 ## [5.13.0] - 2026-12-20
 
 ### Added

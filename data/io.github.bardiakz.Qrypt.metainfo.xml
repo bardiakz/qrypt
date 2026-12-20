@@ -48,6 +48,11 @@
     </screenshots>
     <launchable type="desktop-id">io.github.bardiakz.Qrypt.desktop</launchable>
     <releases>
+        <release version="5.14.0" date="2026-12-20">
+            <description>
+                <p>Added a debounced live decrypt tag preview chip, in-place custom profile editing (name and custom sentence templates), a compact encrypt word-count estimate, cross-platform CI with native liboqs 0.17.x smoke tests, changed the manual encryption default to AES-GCM, and updated documentation including docs/obfuscation.md.</p>
+            </description>
+        </release>
         <release version="5.13.0" date="2026-12-20">
             <description>
                 <p>Replaced the flat obfuscation dropdown with a grouped picker sheet featuring English, Persian, Other, and collapsible Basic &amp; Legacy sections, live sample previews (RTL for Persian), and clearer descriptions; improved ordering, labels, and narrow-screen layout across Encryption, Compression, and Sign dropdowns; matched obfuscation field typography to sibling dropdowns; and fixed live refreshing of the custom map dropdown when profiles are created, imported, or deleted.</p>
