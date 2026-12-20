@@ -19,7 +19,9 @@ void main() {
 
   setUpAll(() {
     golden =
-        jsonDecode(File('test/fixtures/obfuscation_golden.json').readAsStringSync())
+        jsonDecode(
+              File('test/fixtures/obfuscation_golden.json').readAsStringSync(),
+            )
             as Map<String, dynamic>;
     ObfuscationService.rebuildWith({
       ObfuscationMethod.en1: builtInEn1Map,
@@ -122,7 +124,9 @@ void main() {
     // format: changing an entry makes every existing message undecodable.
     test('built-in v2 maps equal test/fixtures/v2_maps.lock.json', () {
       final lock =
-          (jsonDecode(File('test/fixtures/v2_maps.lock.json').readAsStringSync())
+          (jsonDecode(
+                    File('test/fixtures/v2_maps.lock.json').readAsStringSync(),
+                  )
                   as Map<String, dynamic>)['maps']
               as Map<String, dynamic>;
       for (final m in ObfuscationMethod.values.where((m) => m.isV2Mapped)) {
@@ -151,6 +155,20 @@ void main() {
         final payload = m.isHexMapped
             ? 'deadbeef:0123456789abcdef' // AES layout: ciphertext:iv
             : 'SGVsbG8gV29ybGQ+/w==';
+        if (m.isSlotMapped) {
+          final full = ObfuscationService.obfuscateTagged(m, tag, payload);
+          final matched = TagManager.matchBuiltInTag(full);
+          expect(matched, isNotNull, reason: 'slot tag match for ${m.name}');
+          expect(matched!.methods.obfuscation, m);
+          expect(matched.rawTagHex, tag);
+          final decoded = ObfuscationService.deobfuscateTagged(
+            m,
+            full,
+            expectedTagHex: tag,
+          );
+          expect(decoded, payload);
+          return;
+        }
         final prefix = ObfuscationService.obfuscate(m, tag);
         final full = ObfuscationService.obfuscate(m, tag + payload);
         expect(full.startsWith(prefix), isTrue, reason: 'prefix property');

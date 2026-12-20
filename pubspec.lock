@@ -584,10 +584,10 @@ packages:
     dependency: "direct main"
     description:
       name: obfuscate
-      sha256: "06b23c076b337ff9f8ce59199dd9f590b160ff114a8fe32763a782a824b5b391"
+      sha256: aa8c25619e317a645a7e7ed64014732a07e19cf04c56a4db4fd06994034b98f0
       url: "https://pub.dev"
     source: hosted
-    version: "1.0.1"
+    version: "1.3.0"
   objective_c:
     dependency: transitive
     description:
@@ -768,10 +768,10 @@ packages:
     dependency: "direct main"
     description:
       name: qrypt_core
-      sha256: "364378660148570f7b47ceac654f37f3fdcea39b6743533954231c0c7ff5bf6c"
+      sha256: "65c470634c06532c2f7f6e2a14d0814e1f1b28d4f0ec6c85ac8b15c16eb5c6c3"
       url: "https://pub.dev"
     source: hosted
-    version: "0.3.0"
+    version: "0.4.0"
   record_use:
     dependency: transitive
     description:
@@ -885,10 +885,10 @@ packages:
     dependency: transitive
     description:
       name: test_api
-      sha256: "47481c58bb92d0b1d218f0510ff5647e768f8e1256d07077a151fb520923b51d"
+      sha256: "66fba8bafcac29831bcc317f93836447cdf6dc24da57d773d0be5665f5d8d544"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.15"
+    version: "0.7.16"
   typed_data:
     dependency: transitive
     description:

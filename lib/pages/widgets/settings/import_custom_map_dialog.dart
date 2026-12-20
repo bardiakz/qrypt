@@ -45,7 +45,7 @@ class _ImportCustomMapDialogState extends State<ImportCustomMapDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'Paste the JSON map or bundle below to import it into your saved maps.',
+              'Paste a share JSON (v1 or v2), a bundle JSON, or a short obfslot: seed string below.',
               style: TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 12),
@@ -53,7 +53,7 @@ class _ImportCustomMapDialogState extends State<ImportCustomMapDialog> {
               controller: _controller,
               maxLines: 6,
               decoration: const InputDecoration(
-                hintText: '{"v":1,"n":"...","m":[...]}',
+                hintText: 'obfslot:v1:... or {"v":2,"k":"slot_seed",...}',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -114,6 +114,7 @@ class _ImportCustomMapDialogState extends State<ImportCustomMapDialog> {
                         _isImporting = false;
                         _errorText = e
                             .toString()
+                            .replaceFirst('FormatException: ', '')
                             .replaceFirst('Exception: ', '')
                             .replaceFirst('Bad state: ', '');
                       });

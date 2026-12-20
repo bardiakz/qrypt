@@ -30,50 +30,59 @@ void main() {
     await CustomMapStorageService.instance.loadAll();
   });
 
-  testWidgets('Generate Hiragana Map in SettingsPage without layout overflow or disposal crash', (tester) async {
-    tester.view.physicalSize = const Size(800, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'Generate Hiragana Map in SettingsPage without layout overflow or disposal crash',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
-          home: SettingsPage(),
+      await tester.pumpWidget(
+        const ProviderScope(child: MaterialApp(home: SettingsPage())),
+      );
+      await tester.pumpAndSettle();
+
+      // Tap 'Generate Random Map'
+      final generateBtn = find.text('Generate Random Map');
+      expect(generateBtn, findsOneWidget);
+      await tester.tap(generateBtn);
+      await tester.pumpAndSettle();
+
+      // Default mode is Slot Seed; switch to Classic v2 before selecting Hiragana.
+      expect(find.text('Slot Pool'), findsOneWidget);
+      await tester.tap(find.text('Classic v2'));
+      await tester.pumpAndSettle();
+
+      // Verify Classic v2 dropdown opened
+      expect(find.text('Character / Word Pool'), findsOneWidget);
+
+      // Tap dropdown
+      final dropdownFinder = find.byType(DropdownButtonFormField<String>);
+      expect(dropdownFinder, findsOneWidget);
+      await tester.tap(dropdownFinder);
+      await tester.pumpAndSettle();
+
+      // Tap 'Hiragana Characters (58 chars)'
+      final hiraganaItem = find.text('Hiragana Characters (58 chars)').last;
+      await tester.tap(hiraganaItem);
+      await tester.pumpAndSettle();
+
+      // Tap 'Generate & Save'
+      final saveBtn = find.text('Generate & Save');
+      await tester.tap(saveBtn);
+      await tester.pumpAndSettle();
+
+      // Verify map was created and visible in list
+      expect(
+        CustomMapStorageService.instance.profiles.any(
+          (p) => p.name.contains('Hiragana'),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Tap 'Generate Random Map'
-    final generateBtn = find.text('Generate Random Map');
-    expect(generateBtn, findsOneWidget);
-    await tester.tap(generateBtn);
-    await tester.pumpAndSettle();
-
-    // Verify dialog opened
-    expect(find.text('Character / Word Pool'), findsOneWidget);
-
-    // Tap dropdown
-    final dropdownFinder = find.byType(DropdownButtonFormField<String>);
-    expect(dropdownFinder, findsOneWidget);
-    await tester.tap(dropdownFinder);
-    await tester.pumpAndSettle();
-
-    // Tap 'Hiragana Characters (58 chars)'
-    final hiraganaItem = find.text('Hiragana Characters (58 chars)').last;
-    await tester.tap(hiraganaItem);
-    await tester.pumpAndSettle();
-
-    // Tap 'Generate & Save'
-    final saveBtn = find.text('Generate & Save');
-    await tester.tap(saveBtn);
-    await tester.pumpAndSettle();
-
-    // Verify map was created and visible in list
-    expect(CustomMapStorageService.instance.profiles.any((p) => p.name.contains('Hiragana')), isTrue);
-    expect(find.text('Hiragana Chars Map 1'), findsOneWidget);
-  });
+        isTrue,
+      );
+      expect(find.text('Hiragana Chars Map 1'), findsOneWidget);
+    },
+  );
 
   testWidgets('Import map via SettingsPage import dialog', (tester) async {
     tester.view.physicalSize = const Size(800, 2400);
@@ -82,11 +91,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
-          home: SettingsPage(),
-        ),
-      ),
+      const ProviderScope(child: MaterialApp(home: SettingsPage())),
     );
     await tester.pumpAndSettle();
 
@@ -100,7 +105,10 @@ void main() {
 
     // Generate valid sample map json
     final validMap = V2MapGenerator.generate('latin');
-    final dummyProfile = CustomObfuscationProfile(name: 'Imported Latin Map', map: validMap);
+    final dummyProfile = CustomObfuscationProfile(
+      name: 'Imported Latin Map',
+      map: validMap,
+    );
     final validJson = CustomMapStorageService.instance.exportMap(dummyProfile);
 
     final textField = find.byType(TextField);
@@ -111,10 +119,17 @@ void main() {
     await tester.tap(submitBtn);
     await tester.pumpAndSettle();
 
-    expect(CustomMapStorageService.instance.profiles.any((p) => p.name == 'Imported Latin Map'), isTrue);
+    expect(
+      CustomMapStorageService.instance.profiles.any(
+        (p) => p.name == 'Imported Latin Map',
+      ),
+      isTrue,
+    );
   });
 
-  testWidgets('CustomMapPickerDialog import dialog functions cleanly', (tester) async {
+  testWidgets('CustomMapPickerDialog import dialog functions cleanly', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -144,7 +159,10 @@ void main() {
     expect(find.text('Import & Use'), findsOneWidget);
 
     final validMap = V2MapGenerator.generate('greek');
-    final dummyProfile = CustomObfuscationProfile(name: 'Picker Imported Greek', map: validMap);
+    final dummyProfile = CustomObfuscationProfile(
+      name: 'Picker Imported Greek',
+      map: validMap,
+    );
     final validJson = CustomMapStorageService.instance.exportMap(dummyProfile);
 
     final textField = find.byType(TextField);
@@ -154,6 +172,11 @@ void main() {
     await tester.tap(find.text('Import & Use'));
     await tester.pumpAndSettle();
 
-    expect(CustomMapStorageService.instance.profiles.any((p) => p.name == 'Picker Imported Greek'), isTrue);
+    expect(
+      CustomMapStorageService.instance.profiles.any(
+        (p) => p.name == 'Picker Imported Greek',
+      ),
+      isTrue,
+    );
   });
 }

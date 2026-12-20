@@ -143,9 +143,9 @@ class EncryptionCoordinator {
   EncryptionCoordinator({
     InputHandler? inputHandler,
     AesKeyStorageService aesKeyStorage = const AesKeyStorageService(),
-  })  : _aesKeyStorage = aesKeyStorage,
-        _inputHandler =
-            inputHandler ?? InputHandler(aesKeyResolver: aesKeyStorage);
+  }) : _aesKeyStorage = aesKeyStorage,
+       _inputHandler =
+           inputHandler ?? InputHandler(aesKeyResolver: aesKeyStorage);
 
   static bool isAesMethod(EncryptionMethod method) =>
       method == EncryptionMethod.aesGcm ||
@@ -304,16 +304,26 @@ class EncryptionCoordinator {
     final isRsaSign = selectedEncryption == EncryptionMethod.rsaSign;
     final isAes = isAesMethod(selectedEncryption);
 
-    Map<String, String>? resolveCustomMap() {
+    CustomObfuscationProfile? resolveCustomProfile() {
       if (effectiveObfuscation != ObfuscationMethod.custom) return null;
       final profile = request.selectedCustomMap;
       if (profile == null) {
         throw Exception(
-          'Please select or import a custom map for Custom obfuscation.',
+          'Please select or import a custom profile for Custom obfuscation.',
         );
       }
-      return profile.map;
+      if (!profile.isSupported) {
+        throw Exception(
+          'This custom profile requires a newer version of Qrypt.',
+        );
+      }
+      return profile;
     }
+
+    final customProfile = resolveCustomProfile();
+    final customMap = customProfile?.isV2Map == true
+        ? customProfile!.map
+        : null;
 
     final Qrypt payload;
     if (selectedEncryption == EncryptionMethod.mlKem) {
@@ -326,7 +336,8 @@ class EncryptionCoordinator {
         obfuscation: effectiveObfuscation,
         sign: request.selectedSign,
         useTag: request.useTagManually,
-        customMap: resolveCustomMap(),
+        customMap: customMap,
+        customProfile: customProfile,
         kemReceiverPublicKey: recipientPubKey,
       );
     } else if (selectedEncryption == EncryptionMethod.rsa || isRsaSign) {
@@ -352,7 +363,8 @@ class EncryptionCoordinator {
         compression: request.selectedCompression,
         sign: request.selectedSign,
         useTag: request.useTagManually,
-        customMap: resolveCustomMap(),
+        customMap: customMap,
+        customProfile: customProfile,
         rsaKeyPair: selectedKeyPair ?? RSAKeyPair.empty,
         rsaReceiverPublicKey: rsaReceiversPublicKey,
       );
@@ -364,7 +376,8 @@ class EncryptionCoordinator {
         compression: request.selectedCompression,
         sign: request.selectedSign,
         useTag: request.useTagManually,
-        customMap: resolveCustomMap(),
+        customMap: customMap,
+        customProfile: customProfile,
       );
       if (isAes) {
         q.customKey = request.aesKeyToUse;
@@ -406,9 +419,15 @@ class EncryptionCoordinator {
     if (request.selectedObfuscation == ObfuscationMethod.custom) {
       final customProfile = request.selectedCustomMap;
       if (customProfile == null) {
-        throw Exception('Please select a custom map to decrypt.');
+        throw Exception('Please select a custom profile to decrypt.');
       }
-      manualQrypt.customMap = customProfile.map;
+      if (!customProfile.isSupported) {
+        throw Exception(
+          'This custom profile requires a newer version of Qrypt.',
+        );
+      }
+      manualQrypt.customProfile = customProfile;
+      manualQrypt.customMap = customProfile.isV2Map ? customProfile.map : null;
     }
 
     if (isAesMethod(request.selectedEncryption) &&

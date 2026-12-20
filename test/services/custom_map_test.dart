@@ -31,8 +31,8 @@ void main() {
   });
 
   group('Built-in Tags Invariant', () {
-    test('built-in tags remain exactly 1260 and are untouched by custom', () {
-      expect(TagManager.knownTags.length, equals(1260));
+    test('built-in tags remain exactly 1680 and are untouched by custom', () {
+      expect(TagManager.knownTags.length, equals(1680));
     });
   });
 
@@ -52,7 +52,11 @@ void main() {
         final map = V2MapGenerator.generate(poolKey);
         expect(map.length, equals(17));
         final problems = ObfuscationService.validateV2Map(map);
-        expect(problems, isEmpty, reason: 'Failed validation for pool $poolKey');
+        expect(
+          problems,
+          isEmpty,
+          reason: 'Failed validation for pool $poolKey',
+        );
       }
     });
 
@@ -62,10 +66,12 @@ void main() {
       final problems = ObfuscationService.validateV2Map(map);
       expect(problems, isNotEmpty);
       expect(
-        problems.any((p) =>
-            p.toLowerCase().contains('missing') ||
-            p.toLowerCase().contains('domain') ||
-            p.contains(':')),
+        problems.any(
+          (p) =>
+              p.toLowerCase().contains('missing') ||
+              p.toLowerCase().contains('domain') ||
+              p.contains(':'),
+        ),
         isTrue,
       );
     });
@@ -78,45 +84,59 @@ void main() {
       expect(problems.any((p) => p.contains('Unexpected key "x"')), isTrue);
     });
 
-    test('validateV2Map catches non-prefix-free mappings in word/token maps', () {
-      final map = V2MapGenerator.generate('en-words');
-      map['0'] = 'apple';
-      map['1'] = 'applesauce'; // 'apple' is a prefix of 'applesauce'
-      final problems = ObfuscationService.validateV2Map(map);
-      expect(problems, isNotEmpty);
-      expect(problems.any((p) => p.contains('Not prefix-free')), isTrue);
-    });
+    test(
+      'validateV2Map catches non-prefix-free mappings in word/token maps',
+      () {
+        final map = V2MapGenerator.generate('en-words');
+        map['0'] = 'apple';
+        map['1'] = 'applesauce'; // 'apple' is a prefix of 'applesauce'
+        final problems = ObfuscationService.validateV2Map(map);
+        expect(problems, isNotEmpty);
+        expect(problems.any((p) => p.contains('Not prefix-free')), isTrue);
+      },
+    );
 
     test('validateV2Map catches unvetted characters outside pools', () {
       final map = V2MapGenerator.generate('latin');
       map['0'] = '🔥'; // Emoji not in vetted pool
       final problems = ObfuscationService.validateV2Map(map);
       expect(problems, isNotEmpty);
-      expect(problems.any((p) => p.contains('which is not in the vetted letter pools')), isTrue);
+      expect(
+        problems.any(
+          (p) => p.contains('which is not in the vetted letter pools'),
+        ),
+        isTrue,
+      );
     });
   });
 
   group('Custom Profile Serialization & Share Format', () {
-    test('share format matches specification {"v":1,"n":name,"m":[17 values]}', () {
-      final map = V2MapGenerator.generate('latin');
-      final profile = CustomObfuscationProfile(
-        id: 'test-id',
-        name: '  Alpha Map \n with \t spaces   ',
-        map: map,
-        createdAt: DateTime.now(),
-      );
+    test(
+      'share format matches specification {"v":1,"n":name,"m":[17 values]}',
+      () {
+        final map = V2MapGenerator.generate('latin');
+        final profile = CustomObfuscationProfile(
+          id: 'test-id',
+          name: '  Alpha Map \n with \t spaces   ',
+          map: map,
+          createdAt: DateTime.now(),
+        );
 
-      final shareMap = profile.toShareJson();
-      expect(shareMap['v'], equals(1));
-      expect(shareMap['n'], equals('Alpha Map with spaces')); // sanitized name
-      expect(shareMap['m'], isA<List>());
-      expect((shareMap['m'] as List).length, equals(17));
+        final shareMap = profile.toShareJson();
+        expect(shareMap['v'], equals(1));
+        expect(
+          shareMap['n'],
+          equals('Alpha Map with spaces'),
+        ); // sanitized name
+        expect(shareMap['m'], isA<List>());
+        expect((shareMap['m'] as List).length, equals(17));
 
-      // Import back
-      final imported = CustomObfuscationProfile.fromShareJson(shareMap);
-      expect(imported.name, equals('Alpha Map with spaces'));
-      expect(imported.map, equals(map));
-    });
+        // Import back
+        final imported = CustomObfuscationProfile.fromShareJson(shareMap);
+        expect(imported.name, equals('Alpha Map with spaces'));
+        expect(imported.map, equals(map));
+      },
+    );
 
     test('export and import json string roundtrip', () async {
       final map = V2MapGenerator.generate('latin');
@@ -132,7 +152,9 @@ void main() {
       expect(jsonStr, contains('"n": "Exported Map"'));
       expect(jsonStr, contains('"m":'));
 
-      final imported = await CustomMapStorageService.instance.importMap(jsonStr);
+      final imported = await CustomMapStorageService.instance.importMap(
+        jsonStr,
+      );
       expect(imported.name, equals('Exported Map'));
       expect(imported.map, equals(map));
     });
@@ -140,13 +162,21 @@ void main() {
     test('fromShareJson rejects malformed json or incorrect lengths', () {
       // Invalid version
       expect(
-        () => CustomObfuscationProfile.fromShareJson({'v': 2, 'n': 'test', 'm': []}),
+        () => CustomObfuscationProfile.fromShareJson({
+          'v': 2,
+          'n': 'test',
+          'm': [],
+        }),
         throwsFormatException,
       );
 
       // Not 17 elements
       expect(
-        () => CustomObfuscationProfile.fromShareJson({'v': 1, 'n': 'test', 'm': ['a', 'b']}),
+        () => CustomObfuscationProfile.fromShareJson({
+          'v': 1,
+          'n': 'test',
+          'm': ['a', 'b'],
+        }),
         throwsFormatException,
       );
 
@@ -295,12 +325,15 @@ void main() {
       expect(TagManager.matchedCustomTag('$tag:body'), isNull);
     });
 
-    test('checkCustomMapCollisions pre-flights map against built-in and custom tags', () {
-      final map = V2MapGenerator.generate('latin');
-      final collision = TagManager.checkCustomMapCollisions(map);
-      // Fresh random map should not collide with built-in tags
-      expect(collision, isNull);
-    });
+    test(
+      'checkCustomMapCollisions pre-flights map against built-in and custom tags',
+      () {
+        final map = V2MapGenerator.generate('latin');
+        final collision = TagManager.checkCustomMapCollisions(map);
+        // Fresh random map should not collide with built-in tags
+        expect(collision, isNull);
+      },
+    );
 
     test('saving duplicate map content is rejected', () async {
       final map = V2MapGenerator.generate('latin');
@@ -324,10 +357,17 @@ void main() {
       final map1 = V2MapGenerator.generate('latin');
       final map2 = V2MapGenerator.generate('greek');
 
-      final p1 = await CustomMapStorageService.instance.saveMap(name: 'Map 1', map: map1);
-      final p2 = await CustomMapStorageService.instance.saveMap(name: 'Map 2', map: map2);
+      final p1 = await CustomMapStorageService.instance.saveMap(
+        name: 'Map 1',
+        map: map1,
+      );
+      final p2 = await CustomMapStorageService.instance.saveMap(
+        name: 'Map 2',
+        map: map2,
+      );
 
-      final exportedBundle = await CustomMapStorageService.instance.exportAllMaps();
+      final exportedBundle = await CustomMapStorageService.instance
+          .exportAllMaps();
       final bundleJson = jsonDecode(exportedBundle) as Map<String, dynamic>;
       expect(bundleJson['v'], equals(1));
       expect((bundleJson['maps'] as List).length, equals(2));
@@ -338,7 +378,9 @@ void main() {
       expect(CustomMapStorageService.instance.profiles, isEmpty);
 
       // Import bundle back
-      final imported = await CustomMapStorageService.instance.importAllMaps(exportedBundle);
+      final imported = await CustomMapStorageService.instance.importAllMaps(
+        exportedBundle,
+      );
       expect(imported.length, equals(2));
       expect(CustomMapStorageService.instance.profiles.length, equals(2));
     });
@@ -364,8 +406,11 @@ void main() {
   group('Settings & Presets Safety', () {
     test('default method fallback never produces custom', () async {
       // Even if settings storage had 'custom' saved
-      await SettingsStorageService.setDefaultObfuscationMethod(ObfuscationMethod.custom);
-      final resolved = await SettingsStorageService.getDefaultObfuscationMethod();
+      await SettingsStorageService.setDefaultObfuscationMethod(
+        ObfuscationMethod.custom,
+      );
+      final resolved =
+          await SettingsStorageService.getDefaultObfuscationMethod();
       expect(resolved, isNot(equals(ObfuscationMethod.custom)));
       expect(resolved, equals(ObfuscationService.defaultMethod));
     });
@@ -385,45 +430,51 @@ void main() {
   group('Full Pipeline Encryption & Decryption Roundtrip with Custom Map', () {
     const testAesKey = '0123456789abcdef0123456789abcdef';
 
-    test('encrypts and auto-decrypts with custom map via tag matching', () async {
-      final map = V2MapGenerator.generate('en-words');
-      final profile = await CustomMapStorageService.instance.saveMap(
-        name: 'PipelineMap',
-        map: map,
-      );
+    test(
+      'encrypts and auto-decrypts with custom map via tag matching',
+      () async {
+        final map = V2MapGenerator.generate('en-words');
+        final profile = await CustomMapStorageService.instance.saveMap(
+          name: 'PipelineMap',
+          map: map,
+        );
 
-      final qrypt = Qrypt(
-        text: 'The quick brown fox jumps over the lazy dog',
-        compression: CompressionMethod.gZip,
-        encryption: EncryptionMethod.aesGcm,
-        obfuscation: ObfuscationMethod.custom,
-        sign: SignMethod.none,
-        customMap: profile.map,
-      );
-      qrypt.customKey = testAesKey;
-      qrypt.useCustomKey = true;
+        final qrypt = Qrypt(
+          text: 'The quick brown fox jumps over the lazy dog',
+          compression: CompressionMethod.gZip,
+          encryption: EncryptionMethod.aesGcm,
+          obfuscation: ObfuscationMethod.custom,
+          sign: SignMethod.none,
+          customMap: profile.map,
+        );
+        qrypt.customKey = testAesKey;
+        qrypt.useCustomKey = true;
 
-      // Set tag and process (encrypt)
-      TagManager.setTag(qrypt);
-      final encryptedQrypt = await InputHandler().handleProcess(qrypt);
+        // Set tag and process (encrypt)
+        TagManager.setTag(qrypt);
+        final encryptedQrypt = await InputHandler().handleProcess(qrypt);
 
-      expect(encryptedQrypt.text, isNotEmpty);
-      expect(encryptedQrypt.text, isNot(contains('The quick brown fox')));
+        expect(encryptedQrypt.text, isNotEmpty);
+        expect(encryptedQrypt.text, isNot(contains('The quick brown fox')));
 
-      // Auto-detect & decrypt
-      final decryptTarget = Qrypt.autoDecrypt(text: encryptedQrypt.text);
-      decryptTarget.customKey = testAesKey;
-      decryptTarget.useCustomKey = true;
+        // Auto-detect & decrypt
+        final decryptTarget = Qrypt.autoDecrypt(text: encryptedQrypt.text);
+        decryptTarget.customKey = testAesKey;
+        decryptTarget.useCustomKey = true;
 
-      final decryptedQrypt = await InputHandler().handleDeProcess(
-        null,
-        decryptTarget,
-        true,
-      );
+        final decryptedQrypt = await InputHandler().handleDeProcess(
+          null,
+          decryptTarget,
+          true,
+        );
 
-      expect(decryptedQrypt.text, equals('The quick brown fox jumps over the lazy dog'));
-      expect(decryptedQrypt.obfuscation, equals(ObfuscationMethod.custom));
-    });
+        expect(
+          decryptedQrypt.text,
+          equals('The quick brown fox jumps over the lazy dog'),
+        );
+        expect(decryptedQrypt.obfuscation, equals(ObfuscationMethod.custom));
+      },
+    );
 
     test('manual decrypt with custom map when tag is not used', () async {
       final map = V2MapGenerator.generate('latin');

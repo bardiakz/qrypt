@@ -11,6 +11,7 @@ import 'package:qrypt_core/qrypt_core.dart';
 
 import '../../providers/encryption_providers.dart';
 import '../../services/obfuscation/custom_map_storage_service.dart';
+import '../../services/obfuscation/custom_profile_labels.dart';
 import 'custom_map_picker_dialog.dart';
 
 class ObfsDropdownButtonForm extends ConsumerWidget {
@@ -38,8 +39,8 @@ class ObfsDropdownButtonForm extends ConsumerWidget {
     final effectiveValue = available.contains(targetValue)
         ? targetValue
         : (available.contains(ObfuscationService.defaultMethod)
-            ? ObfuscationService.defaultMethod
-            : available.first);
+              ? ObfuscationService.defaultMethod
+              : available.first);
 
     return DropdownButtonFormField<ObfuscationMethod>(
       value: effectiveValue,
@@ -82,9 +83,9 @@ class EncryptionsDropdownButtonForm extends ConsumerWidget {
 
     return DropdownButtonFormField<EncryptionMethod>(
       value: effectiveValue,
-      items: EncryptionMethod.values
-          .where((alg) => alg.isUserSelectable)
-          .map((alg) {
+      items: EncryptionMethod.values.where((alg) => alg.isUserSelectable).map((
+        alg,
+      ) {
         return DropdownMenuItem(value: alg, child: Text(alg.displayName));
       }).toList(),
       onChanged: (val) {
@@ -127,8 +128,7 @@ class CompressionsDropdownButtonForm extends ConsumerWidget {
         );
       }).toList(),
       onChanged: enabled
-          ? (val) =>
-              ref.read(selectedCompressionProvider.notifier).state = val!
+          ? (val) => ref.read(selectedCompressionProvider.notifier).state = val!
           : null,
       decoration: InputDecoration(
         labelText: enabled
@@ -178,10 +178,7 @@ class SignsDropdownButtonForm extends ConsumerWidget {
 }
 
 class CustomMapDropdownButtonForm extends ConsumerWidget {
-  const CustomMapDropdownButtonForm({
-    super.key,
-    required this.primaryColor,
-  });
+  const CustomMapDropdownButtonForm({super.key, required this.primaryColor});
 
   final Color primaryColor;
 
@@ -189,15 +186,26 @@ class CustomMapDropdownButtonForm extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedProfile = ref.watch(selectedCustomMapProvider);
     final profiles = CustomMapStorageService.instance.profiles;
+    final supportedProfiles = profiles.where((p) => p.isSupported).toList();
 
-    if (profiles.isEmpty) {
+    if (supportedProfiles.isEmpty) {
+      if (selectedProfile != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          ref.read(selectedCustomMapProvider.notifier).state = null;
+        });
+      }
+      final label = profiles.isEmpty
+          ? 'No Custom Maps — Create or Import'
+          : 'No Compatible Custom Maps — Create or Import';
       return OutlinedButton.icon(
         icon: const Icon(Icons.add),
-        label: const Text('No Custom Maps — Create or Import'),
+        label: Text(label),
         style: OutlinedButton.styleFrom(
           foregroundColor: primaryColor,
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
         onPressed: () async {
           final chosen = await showCustomMapPickerDialog(context);
@@ -208,12 +216,13 @@ class CustomMapDropdownButtonForm extends ConsumerWidget {
       );
     }
 
-    final effectiveProfile = (selectedProfile != null &&
-            profiles.any((p) => p.id == selectedProfile.id))
-        ? profiles.firstWhere((p) => p.id == selectedProfile.id)
-        : profiles.first;
+    final effectiveProfile =
+        (selectedProfile != null &&
+            supportedProfiles.any((p) => p.id == selectedProfile.id))
+        ? supportedProfiles.firstWhere((p) => p.id == selectedProfile.id)
+        : supportedProfiles.first;
 
-    if (selectedProfile != effectiveProfile && profiles.isNotEmpty) {
+    if (selectedProfile != effectiveProfile) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         ref.read(selectedCustomMapProvider.notifier).state = effectiveProfile;
       });
@@ -224,17 +233,50 @@ class CustomMapDropdownButtonForm extends ConsumerWidget {
         Expanded(
           child: DropdownButtonFormField<CustomObfuscationProfile>(
             value: effectiveProfile,
+            isExpanded: true,
             items: profiles.map((p) {
-              return DropdownMenuItem(value: p, child: Text(p.name));
+              final badge = customProfileBadgeLabel(p);
+              return DropdownMenuItem(
+                value: p,
+                enabled: p.isSupported,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        p.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: p.isSupported
+                            ? null
+                            : TextStyle(color: Theme.of(context).disabledColor),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        badge,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: p.isSupported
+                              ? Theme.of(context).colorScheme.onSurfaceVariant
+                              : Theme.of(context).disabledColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
             }).toList(),
             onChanged: (val) {
-              if (val != null) {
+              if (val != null && val.isSupported) {
                 ref.read(selectedCustomMapProvider.notifier).state = val;
               }
             },
             decoration: InputDecoration(
               labelText: 'Select Custom Map',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: primaryColor, width: 2),

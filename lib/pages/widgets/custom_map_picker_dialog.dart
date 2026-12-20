@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/services/obfuscation/custom_map_storage_service.dart';
+import 'package:qrypt/services/obfuscation/custom_profile_labels.dart';
 
 /// Shows a dialog prompting the user to select one of their saved custom maps,
 /// or import a new one directly.
@@ -73,15 +74,28 @@ Future<CustomObfuscationProfile?> showCustomMapPickerDialog(
                         separatorBuilder: (_, __) => const Divider(height: 1),
                         itemBuilder: (context, index) {
                           final p = profiles[index];
+                          final supported = p.isSupported;
+                          final badge = customProfileBadgeLabel(p);
+                          final date = formatCustomProfileDate(p.createdAt);
+                          final icon = !supported
+                              ? Icons.update
+                              : (p.isSlotSeed
+                                    ? Icons.article_outlined
+                                    : Icons.vpn_key_outlined);
                           return ListTile(
-                            leading: const Icon(Icons.vpn_key_outlined),
+                            enabled: supported,
+                            leading: Icon(icon),
                             title: Text(p.name),
                             subtitle: Text(
-                              'Created ${p.createdAt.year}-${p.createdAt.month.toString().padLeft(2, '0')}-${p.createdAt.day.toString().padLeft(2, '0')}',
+                              '$badge • Created $date',
                               style: const TextStyle(fontSize: 12),
                             ),
-                            trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                            onTap: () => Navigator.of(context).pop(p),
+                            trailing: supported
+                                ? const Icon(Icons.arrow_forward_ios, size: 14)
+                                : null,
+                            onTap: supported
+                                ? () => Navigator.of(context).pop(p)
+                                : null,
                           );
                         },
                       ),
@@ -139,7 +153,7 @@ class _ImportMapForPickerDialogState extends State<_ImportMapForPickerDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            'Paste the JSON representation of the custom map below.',
+            'Paste a share JSON (v1 or v2), bundle JSON, or short obfslot: seed string below.',
             style: TextStyle(fontSize: 13),
           ),
           const SizedBox(height: 12),
@@ -147,7 +161,7 @@ class _ImportMapForPickerDialogState extends State<_ImportMapForPickerDialog> {
             controller: _controller,
             maxLines: 5,
             decoration: InputDecoration(
-              hintText: '{"v":1,"n":"...","m":[...]}',
+              hintText: 'obfslot:v1:... or {"v":2,"k":"slot_seed",...}',
               border: const OutlineInputBorder(),
               errorText: _error,
             ),
@@ -179,6 +193,7 @@ class _ImportMapForPickerDialogState extends State<_ImportMapForPickerDialog> {
                         _isImporting = false;
                         _error = e
                             .toString()
+                            .replaceFirst('FormatException: ', '')
                             .replaceFirst('Exception: ', '')
                             .replaceFirst('Bad state: ', '');
                       });

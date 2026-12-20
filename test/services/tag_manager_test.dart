@@ -21,7 +21,7 @@ void main() {
 
   group('TagManager Collision & Bijection Invariants', () {
     test(
-      'knownTags contains exactly 1260 unique routing tags (zero collision)',
+      'knownTags contains exactly 1680 unique routing tags (zero collision)',
       () {
         final builtInObfs = ObfuscationMethod.values
             .where((m) => m != ObfuscationMethod.custom)
@@ -32,10 +32,10 @@ void main() {
             SignMethod.values.length *
             builtInObfs.length;
 
-        expect(totalCombinations, equals(1260));
+        expect(totalCombinations, equals(1680));
         expect(
           TagManager.knownTags.length,
-          equals(1260),
+          equals(1680),
           reason:
               'Collision detected in 6-character tag hashes! Multiple algorithm combinations mapped to the same tag.',
         );
@@ -55,7 +55,10 @@ void main() {
             for (final sign in SignMethod.values) {
               for (final obf in builtInObfs) {
                 final tagHash = TagManager.tagHashFor(comp, enc, sign, obf);
-                final obfsTag = ObfuscationService.obfuscate(obf, tagHash);
+                final obfsTag = ObfuscationService.encodeTagPrefix(
+                  obf,
+                  tagHash,
+                );
 
                 // Assert uniqueness across combinations
                 final comboKey =
@@ -108,13 +111,44 @@ void main() {
     });
 
     test(
-      'matchedTag correctly extracts prefix and rejects non-tag strings',
+      'matchedTag stays text-only while unified helpers cover slot tags',
       () {
-        final sampleTag = TagManager.knownTags.first;
-        final payloadWithTag = '$sampleTag:some_encrypted_body_here';
+        final textTagHash = TagManager.tagHashFor(
+          CompressionMethod.gZip,
+          EncryptionMethod.aesGcm,
+          SignMethod.none,
+          ObfuscationMethod.en2v2,
+        );
+        final textTag = ObfuscationService.encodeTagPrefix(
+          ObfuscationMethod.en2v2,
+          textTagHash,
+        );
+        final payloadWithTag = '$textTag:some_encrypted_body_here';
 
-        final matched = TagManager.matchedTag(payloadWithTag);
-        expect(matched, equals(sampleTag));
+        expect(TagManager.matchedTag(payloadWithTag), equals(textTag));
+        expect(TagManager.hasKnownTagPrefix(payloadWithTag), isTrue);
+
+        final slotTagHash = TagManager.tagHashFor(
+          CompressionMethod.gZip,
+          EncryptionMethod.aesGcm,
+          SignMethod.none,
+          ObfuscationMethod.en3,
+        );
+        final slotTag = ObfuscationService.encodeTagPrefix(
+          ObfuscationMethod.en3,
+          slotTagHash,
+        );
+        expect(TagManager.matchedTag(slotTag), isNull);
+        expect(TagManager.hasKnownTagPrefix(slotTag), isFalse);
+        expect(TagManager.hasAnyKnownTagPrefix(slotTag), isTrue);
+        expect(
+          TagManager.matchBuiltInTag(slotTag)?.methods.obfuscation,
+          equals(ObfuscationMethod.en3),
+        );
+        expect(
+          TagManager.getMethodsFromTag(slotTag)?.obfuscation,
+          equals(ObfuscationMethod.en3),
+        );
 
         expect(TagManager.matchedTag('not_a_valid_tag_at_all'), isNull);
         expect(TagManager.matchedTag(''), isNull);

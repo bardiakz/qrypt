@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/resource_providers.dart';
 import '../../../services/obfuscation/custom_map_storage_service.dart';
+import '../../../services/obfuscation/custom_profile_labels.dart';
 import '../qr/qr_share_dialog.dart';
 import 'generate_random_map_dialog.dart';
 import 'import_custom_map_dialog.dart';
@@ -69,7 +70,7 @@ class _ObfuscationMapSettingsSectionState
                       label: const Text('Import Map'),
                       onPressed: () => _showImportMapDialog(context),
                     ),
-                    if (profiles.isNotEmpty)
+                    if (profiles.any((p) => p.isSupported))
                       OutlinedButton.icon(
                         icon: const Icon(Icons.file_upload_outlined, size: 18),
                         label: const Text('Export All'),
@@ -98,23 +99,61 @@ class _ObfuscationMapSettingsSectionState
                   separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final p = profiles[index];
+                    final supported = p.isSupported;
+                    final badge = customProfileBadgeLabel(p);
+                    final date = formatCustomProfileDate(p.createdAt);
+                    final bareSeed = CustomMapStorageService.instance
+                        .exportShareableSeed(p);
+                    final icon = !supported
+                        ? Icons.update
+                        : (p.isSlotSeed ? Icons.article_outlined : Icons.tune);
                     return ListTile(
                       leading: Icon(
-                        Icons.tune,
-                        color: Theme.of(context).colorScheme.primary,
+                        icon,
+                        color: supported
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).disabledColor,
                       ),
                       title: Text(p.name),
                       subtitle: Text(
-                        '17 keys • Created ${p.createdAt.year}-${p.createdAt.month.toString().padLeft(2, '0')}-${p.createdAt.day.toString().padLeft(2, '0')}',
-                        style: const TextStyle(fontSize: 12),
+                        '$badge • Created $date',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: supported
+                              ? null
+                              : Theme.of(context).colorScheme.error,
+                        ),
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (bareSeed != null)
+                            IconButton(
+                              icon: const Icon(Icons.copy),
+                              tooltip: 'Copy short seed',
+                              onPressed: () async {
+                                await Clipboard.setData(
+                                  ClipboardData(text: bareSeed),
+                                );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Copied "${p.name}" seed to clipboard',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
                           IconButton(
                             icon: const Icon(Icons.qr_code_2),
-                            tooltip: 'Share / QR Code',
-                            onPressed: () => _showShareMapDialog(context, p),
+                            tooltip: supported
+                                ? 'Share / QR Code'
+                                : 'Requires app update',
+                            onPressed: supported
+                                ? () => _showShareMapDialog(context, p)
+                                : null,
                           ),
                           IconButton(
                             icon: const Icon(Icons.delete_outline),
@@ -153,6 +192,7 @@ class _ObfuscationMapSettingsSectionState
     BuildContext context,
     CustomObfuscationProfile profile,
   ) async {
+    if (!profile.isSupported) return;
     final shareJson = CustomMapStorageService.instance.exportMap(profile);
 
     await showQrShareDialog(
@@ -161,7 +201,7 @@ class _ObfuscationMapSettingsSectionState
       data: shareJson,
       kind: QrPayloadKind.obfuscationMap,
       subtitle:
-          'Recipients must import this map to decrypt messages obfuscated with it.',
+          'Recipients must import this profile to decrypt messages obfuscated with it.',
       copySuccessMessage: 'Copied "${profile.name}" JSON to clipboard',
     );
   }
@@ -187,11 +227,11 @@ class _ObfuscationMapSettingsSectionState
     final bundleJson = await CustomMapStorageService.instance.exportAllMaps();
     await Clipboard.setData(ClipboardData(text: bundleJson));
     if (context.mounted) {
-      final count = CustomMapStorageService.instance.profiles.length;
+      final count = CustomMapStorageService.instance.profiles
+          .where((p) => p.isSupported)
+          .length;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Exported $count custom map(s) to clipboard'),
-        ),
+        SnackBar(content: Text('Exported $count custom map(s) to clipboard')),
       );
     }
   }
@@ -233,9 +273,9 @@ class _ObfuscationMapSettingsSectionState
         setState(() {});
       }
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Deleted "${profile.name}"')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Deleted "${profile.name}"')));
       }
     }
   }
