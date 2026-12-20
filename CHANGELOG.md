@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.13.0] - 2026-12-20
+
+### Added
+- **Grouped Obfuscation Method Picker:** Replaced the flat obfuscation dropdown with a modal picker sheet organized by language (**English**, **Persian**, **Other**) plus a collapsible **Basic & Legacy** drawer (`en2v2`, `fa2v2`, `Base64`, `ROT13`, `XOR`, and decrypt-only v1 modes), complete with a **Recommended** badge on `en2v3`, plain-language subtitles, and live 1-line sample previews (with RTL rendering for Persian).
+
+### Changed
+- **Pipeline Dropdown Polish:** Reordered `EncryptionsDropdownButtonForm` to put `AES-GCM (Recommended)` first and `None (No encryption)` last (with explicit `(Unauthenticated)` hints on `AES-CBC`/`AES-CTR`), added `isExpanded: true` and ellipsis overflow to Encryption, Compression, and Sign dropdowns for narrow screens, cleaned up Compression/Sign labels (`GZip (Default)`, `None`, `Zstd`, `Brotli`, `LZ4`), and clarified the Default Preset subtitle (`EN2 (v2)`).
+- **Consistent Field Typography:** Matched the closed `Obfuscation Method` picker field's text style (`titleMedium`) to sibling `DropdownButtonFormField` widgets.
+
+### Fixed
+- **Live Custom Map Dropdown Refresh:** Added a `ValueNotifier<int> changes` signal to `CustomMapStorageService` (emitted on `loadAll`, `saveProfile`, and `deleteMap`) and wrapped `CustomMapDropdownButtonForm` in a `ValueListenableBuilder` so newly created, imported, or deleted custom maps appear immediately without toggling away from `Custom`.
+
 ## [5.12.0] - 2026-12-20
 
 ### Added

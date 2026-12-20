@@ -63,7 +63,7 @@ class EncryptConfigSection extends ConsumerWidget {
           buildSwitchContainer(
             context: context,
             title: 'Default Preset',
-            subtitle: 'AES-GCM • GZip • EN2 • Tag',
+            subtitle: 'AES-GCM • GZip • EN2 (v2) • Tag',
             value: defaultEncryption,
             onChanged: (val) {
               ref.read(defaultEncryptionProvider.notifier).state = val;

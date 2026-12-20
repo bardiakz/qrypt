@@ -54,9 +54,7 @@ void main() {
               () => SimpleNotifier<bool>(false),
             ),
           ],
-          child: const MaterialApp(
-            home: EncryptionPage(),
-          ),
+          child: const MaterialApp(home: EncryptionPage()),
         ),
       );
 
@@ -64,21 +62,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      // In encrypt mode, dropdown should coerce en2 -> en2v2 (English (Words v2))
-      // and NOT offer legacy en2 in its items.
-      final encryptDropdownFinder = find.byType(
-        DropdownButton<ObfuscationMethod>,
+      // In encrypt mode, picker should coerce en2 -> en2v2 (English · Classic Words (v2))
+      // and NOT offer legacy en2 in the sheet.
+      final encryptPickerFinder = find.byKey(
+        const ValueKey('obfuscation-picker-field'),
       );
-      expect(encryptDropdownFinder, findsOneWidget);
+      expect(encryptPickerFinder, findsOneWidget);
+      expect(
+        find.descendant(
+          of: encryptPickerFinder,
+          matching: find.text('English · Classic Words (v2)'),
+        ),
+        findsOneWidget,
+      );
 
-      final encryptDropdown = tester.widget<DropdownButton<ObfuscationMethod>>(
-        encryptDropdownFinder,
+      await tester.tap(encryptPickerFinder);
+      await tester.pumpAndSettle();
+      // Basic & Legacy auto-expands because en2v2 is selected
+      expect(find.byKey(const ValueKey('obfs-option-en2v2')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('obfs-option-en2')),
+        findsNothing,
+        reason: 'Legacy en2 must NOT be offered in encrypt mode',
       );
-      expect(encryptDropdown.value, equals(ObfuscationMethod.en2v2));
-      final encryptOfferedValues =
-          encryptDropdown.items?.map((item) => item.value).toSet() ?? {};
-      expect(encryptOfferedValues.contains(ObfuscationMethod.en2), isFalse);
-      expect(encryptOfferedValues.contains(ObfuscationMethod.en2v2), isTrue);
+
+      // Dismiss sheet before switching tabs
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
 
       // 2. Switch to Decrypt mode
       final decryptTabFinder = find.text('Decrypt');
@@ -87,31 +97,29 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      // In decrypt mode, legacy en2 is both offered in the dropdown items and selected
-      final decryptDropdownFinder = find.byType(
-        DropdownButton<ObfuscationMethod>,
+      // In decrypt mode, legacy en2 is both selected and offered in the sheet
+      final decryptPickerFinder = find.byKey(
+        const ValueKey('obfuscation-picker-field'),
       );
-      expect(decryptDropdownFinder, findsOneWidget);
-
-      final decryptDropdown = tester.widget<DropdownButton<ObfuscationMethod>>(
-        decryptDropdownFinder,
-      );
+      expect(decryptPickerFinder, findsOneWidget);
       expect(
-        decryptDropdown.value,
-        equals(ObfuscationMethod.en2),
-        reason: 'Legacy en2 should be selected in decrypt mode',
+        find.descendant(
+          of: decryptPickerFinder,
+          matching: find.text('English · Words (Legacy v1)'),
+        ),
+        findsOneWidget,
       );
 
-      final decryptOfferedValues =
-          decryptDropdown.items?.map((item) => item.value).toSet() ?? {};
+      await tester.tap(decryptPickerFinder);
+      await tester.pumpAndSettle();
       expect(
-        decryptOfferedValues.contains(ObfuscationMethod.en2),
-        isTrue,
+        find.byKey(const ValueKey('obfs-option-en2')),
+        findsOneWidget,
         reason: 'Legacy en2 must be offered in decrypt mode',
       );
       expect(
-        decryptOfferedValues.contains(ObfuscationMethod.en2v2),
-        isTrue,
+        find.byKey(const ValueKey('obfs-option-en2v2')),
+        findsOneWidget,
         reason: 'v2 methods should also be offered in decrypt mode',
       );
     },
@@ -143,9 +151,7 @@ void main() {
               ),
             ],
           ),
-          child: const MaterialApp(
-            home: EncryptionPage(),
-          ),
+          child: const MaterialApp(home: EncryptionPage()),
         ),
       );
       addTearDown(container.dispose);
@@ -153,7 +159,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // Enter text
-      await tester.enterText(find.byType(TextField).first, 'Test coercion message');
+      await tester.enterText(
+        find.byType(TextField).first,
+        'Test coercion message',
+      );
       await tester.pumpAndSettle();
 
       // Tap Encrypt button
@@ -166,7 +175,8 @@ void main() {
       expect(
         inputQ.getObfuscationMethod(),
         equals(ObfuscationMethod.en2v2),
-        reason: 'Legacy selection en2 must be coerced to en2v2 for encryption pipeline',
+        reason:
+            'Legacy selection en2 must be coerced to en2v2 for encryption pipeline',
       );
     },
   );

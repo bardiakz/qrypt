@@ -7,6 +7,7 @@
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:obfuscate/obfuscate.dart' as obfs;
 import 'package:qrypt_core/qrypt_core.dart';
 
@@ -31,6 +32,15 @@ class CustomMapStorageService {
   bool _initialized = false;
   bool _loadFailed = false;
 
+  /// Incremented whenever the in-memory profile list changes (load, save, delete).
+  final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
+  void _setProfiles(List<CustomObfuscationProfile> next) {
+    _cachedProfiles = next;
+    TagManager.updateCustomTags(_cachedProfiles);
+    changes.value++;
+  }
+
   List<CustomObfuscationProfile> get profiles =>
       List.unmodifiable(_cachedProfiles);
 
@@ -48,19 +58,17 @@ class CustomMapStorageService {
     try {
       final raw = await _storage.read(key: _storageKey);
       if (raw == null || raw.trim().isEmpty) {
-        _cachedProfiles = [];
         _initialized = true;
         _loadFailed = false;
-        TagManager.updateCustomTags(_cachedProfiles);
+        _setProfiles([]);
         return profiles;
       }
 
       final decoded = jsonDecode(raw);
       if (decoded is! List) {
-        _cachedProfiles = [];
         _initialized = true;
         _loadFailed = true;
-        TagManager.updateCustomTags(_cachedProfiles);
+        _setProfiles([]);
         return profiles;
       }
 
@@ -76,17 +84,15 @@ class CustomMapStorageService {
         }
       }
 
-      _cachedProfiles = list;
       _initialized = true;
       _loadFailed = false;
-      TagManager.updateCustomTags(_cachedProfiles);
+      _setProfiles(list);
       return profiles;
     } catch (e) {
       qryptLog('Error loading custom obfuscation profiles: $e');
-      _cachedProfiles = [];
       _initialized = true;
       _loadFailed = true;
-      TagManager.updateCustomTags(_cachedProfiles);
+      _setProfiles([]);
       return profiles;
     }
   }
@@ -144,8 +150,7 @@ class CustomMapStorageService {
       ..add(profile);
 
     await _persist(updated);
-    _cachedProfiles = updated;
-    TagManager.updateCustomTags(_cachedProfiles);
+    _setProfiles(updated);
 
     return profile;
   }
@@ -192,8 +197,7 @@ class CustomMapStorageService {
     }
     final updated = _cachedProfiles.where((p) => p.id != id).toList();
     await _persist(updated);
-    _cachedProfiles = updated;
-    TagManager.updateCustomTags(_cachedProfiles);
+    _setProfiles(updated);
   }
 
   /// Exports a single supported profile to indented share JSON (`v: 1` or `v: 2`).
