@@ -22,7 +22,7 @@ final isProcessingProvider = simpleStateProvider<bool>(false);
 // Advanced settings
 final publicKeyRequiredProvider = simpleStateProvider<bool>(false);
 final selectedEncryptionProvider = simpleStateProvider<EncryptionMethod>(
-  EncryptionMethod.none,
+  EncryptionMethod.aesGcm,
 );
 final selectedObfuscationProvider = simpleStateProvider<ObfuscationMethod>(
   ObfuscationMethod.none,

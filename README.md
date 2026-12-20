@@ -40,12 +40,13 @@ Signatures follow an **Encrypt-then-Sign (EtS)** pipeline, can be combined with 
 - **GZip** (default), **Zstd**, **Brotli**, **LZ4**, or **None**.
 
 ### Obfuscation
-- **Built-in word/token maps:** `EN1`, `EN2` (default), `FA1`, and `FA2` using v2 maps, with legacy v1 decoding kept for backward compatibility.
-- **Custom profiles:** Random 17-key maps generated from 10 pools (English/Persian words, Latin, Persian, Cyrillic, Greek, Hebrew, Armenian, Georgian, Hiragana), JSON import/export with prefix-free collision checks, and QR sharing.
-- **Encodings / basic transforms:** Base64, ROT13, XOR, or `None`.
+- **Positional word & sentence modes (recommended):** `EN2 Compact` (`en2v3`), `FA2 Compact` (`fa2v3`), `EN3 Sentences` (`en3`), and `FA3 Sentences` (`fa3`), powered by `obfuscate` `^1.3.0` (1 byte per word, 256 words per slot — half the word count of Classic v2).
+- **Classic v2 maps:** `EN1` / `FA1` (single-letter tokens, 2 letters/byte with no spaces) and `EN2` / `FA2` (`en2v2` default preset for compatibility with Qrypt ≤ 5.11). Legacy v1 decoding is kept for backward compatibility.
+- **Custom profiles:** Save and share either **`obfslot:` Slot Seed profiles** (with optional custom rotating sentence templates, live preview, and bare seed copy/import) or **17-entry v2 maps** from 10 pools (English/Persian words, Latin, Persian, Cyrillic, Greek, Hebrew, Armenian, Georgian, Hiragana), with JSON/QR sharing, collision checks, and forward-safe storage for future profile versions.
+- **Grouped picker & basic transforms:** Language-grouped obfuscation picker (**English**, **Persian**, **Other**) with live 1-line previews (RTL for Persian) and a collapsible **Basic & Legacy** drawer (`en2v2`/`fa2v2`, `Base64`, `ROT13`, `XOR` with fixed key `42`, and decrypt-only v1 modes). See [docs/obfuscation.md](docs/obfuscation.md) for wire formats and design notes.
 
 ### Tagging, QR Sharing & Shortcuts
-- **Routing tags:** Optional 6-character HMAC tags covering 1,260 built-in pipeline combinations for one-tap auto-decryption and verification.
+- **Routing tags:** Optional 6-character HMAC tags covering 1,680 built-in pipeline combinations for one-tap auto-decryption and verification.
 - **QR sharing:** Share public keys, ciphertexts, and custom obfuscation maps via QR (with full-screen zoom and ECC fallback). Private keys and symmetric AES keys are never exported via QR.
 - **Desktop shortcuts:** `Ctrl+Enter` (Encrypt/Decrypt), `Ctrl+M` (Switch Mode), `Ctrl+Shift+C` (Copy Output), `Ctrl+L` (Clear Input).
 - **Backward compatibility:** Decodes legacy combined `rsaSign` payloads and v1 obfuscation tags.
@@ -54,7 +55,7 @@ Signatures follow an **Encrypt-then-Sign (EtS)** pipeline, can be combined with 
 
 ## Processing Pipeline
 
-Default preset: `AES-GCM • GZip • EN2 • Tag`
+Default preset: `AES-GCM • GZip • EN2 (v2) • Tag` *(manual mode also defaults encryption to `AES-GCM`)*
 
 ```mermaid
 flowchart LR
@@ -70,7 +71,7 @@ flowchart LR
 - **Encryption:** `AES-GCM`, `AES-CBC`, `AES-CTR`, `RSA-OAEP-256`, `ML-KEM`, or `None`
 - **Signing:** `ML-DSA`, `RSA-PSS`, or `None` *(Encrypt-then-Sign)*
 - **Tag:** Optional 6-character HMAC routing hint prepended before obfuscation
-- **Obfuscation:** `EN1`/`EN2`, `FA1`/`FA2`, custom maps, `Base64`, `ROT13`, `XOR`, or `None`
+- **Obfuscation:** `EN2 Compact`/`FA2 Compact`, `EN3`/`FA3` rotating sentences, `EN1`/`FA1`/`EN2 (v2)`/`FA2 (v2)`, custom `obfslot:` seeds or v2 maps, `Base64`, `ROT13`, `XOR`, or `None`
 
 ---
 
@@ -99,7 +100,7 @@ Keys are stored locally using `FlutterSecureStorage` (Android Keystore, Apple Ke
 - **AES:** 128, 192, and 256-bit keys (supports raw 16/24/32-byte UTF-8, Base64, and Hex formats).
 - **RSA:** 2048, 3072 (default), and 4096-bit key pairs with PEM/PKCS#8 import/export and separate keys for encryption and signing.
 - **ML-KEM & ML-DSA:** On-device generation and management for all standard parameter sets.
-- **Custom maps:** Local generation, JSON import/export, and QR sharing.
+- **Custom profiles:** Local generation, JSON/seed import & export, and QR sharing (`obfslot:` Slot Seed profiles and 17-entry v2 maps).
 
 ---
 
@@ -120,7 +121,7 @@ Keys are stored locally using `FlutterSecureStorage` (Android Keystore, Apple Ke
 - **Cipher modes:** `AES-GCM` provides authenticated encryption, while `AES-CBC` and `AES-CTR` are unauthenticated unless paired with a signature.
 - **Compress-then-encrypt:** Compression runs before encryption (practical for manual messages, though avoid compressing secrets mixed with attacker-controlled input if length leakage matters).
 - **Stateless messaging:** Qrypt is a stateless copy-paste utility with no automatic forward secrecy or ratcheting unless keys are rotated manually (e.g., via ML-KEM).
-- **Obfuscation scope:** Word-substitution formats (`EN1`/`EN2`/`FA1`/`FA2`) are text-masking formats for transport compatibility, not covert steganography.
+- **Obfuscation scope:** Word-, letter-, and rotating-sentence formats (`EN1`/`EN2`/`EN3`/`FA1`/`FA2`/`FA3`, including custom `obfslot:` profiles) are text-masking formats for transport compatibility, not covert steganography.
 
 ---
 

@@ -10,8 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qrypt/pages/widgets/Dropdown_button_forms.dart';
-import 'package:qrypt/providers/encryption_providers.dart';
-import 'package:qrypt/providers/simple_state_provider.dart';
 import 'package:qrypt/services/obfuscate.dart';
 import 'package:qrypt/services/obfuscation/custom_map_storage_service.dart';
 import 'package:qrypt_core/qrypt_core.dart';
@@ -26,13 +24,8 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            selectedEncryptionProvider.overrideWith(
-              () => SimpleNotifier<EncryptionMethod>(EncryptionMethod.aesGcm),
-            ),
-          ],
-          child: const MaterialApp(
+        const ProviderScope(
+          child: MaterialApp(
             home: Scaffold(
               body: Padding(
                 padding: EdgeInsets.all(16),
