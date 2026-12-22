@@ -7,7 +7,7 @@
     <metadata_license>CC0-1.0</metadata_license>
     <project_license>MPL-2.0</project_license>
     <name>Qrypt</name>
-    <summary>Privacy-first text encryption, compression, and obfuscation</summary>
+    <summary>Encrypt and obfuscate text offline</summary>
     <description>
         <p>Qrypt is a flexible, privacy-first application for manual text encryption, compression, digital signing, and obfuscation. Designed for scenarios where end-to-end encryption is missing, restricted, or unavailable, Qrypt puts full control in the user's hands to exchange messages securely across any communication channel.</p>
         <p>Key Features:</p>
