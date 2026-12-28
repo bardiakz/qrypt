@@ -20,8 +20,8 @@ void main() {
       expect(validateAesKey(key), isNull);
 
       final parsed = parseAesKey(key);
-      expect(parsed.bytes.length, equals(32));
-      expect(parsed.bytes, equals(base64.decode(key)));
+      expect(parsed.length, equals(32));
+      expect(parsed, equals(base64.decode(key)));
 
       final model = AESKey(
         id: 'k256',
@@ -40,8 +40,8 @@ void main() {
       expect(validateAesKey(key16), isNull);
 
       final parsed = parseAesKey(key16);
-      expect(parsed.bytes.length, equals(16));
-      expect(parsed.bytes, equals(base64.decode(key16)));
+      expect(parsed.length, equals(16));
+      expect(parsed, equals(base64.decode(key16)));
 
       final model = AESKey(
         id: 'k128',
@@ -60,7 +60,7 @@ void main() {
       expect(validateAesKey(key24), isNull);
 
       final parsed = parseAesKey(key24);
-      expect(parsed.bytes.length, equals(24));
+      expect(parsed.length, equals(24));
 
       final model = AESKey(
         id: 'k192',
@@ -84,7 +84,7 @@ void main() {
       for (final byteLen in [16, 24, 32]) {
         final keyStr = generateRandomAesKey(length: byteLen);
         final key = parseAesKey(keyStr);
-        expect(key.bytes.length, equals(byteLen));
+        expect(key.length, equals(byteLen));
 
         final enc = Aes.encryptAesGcm(plaintext, key);
         final dec = Aes.decryptAesGcm(enc['ciphertext']!, enc['iv']!, key);
@@ -101,10 +101,10 @@ void main() {
       expect(validateAesKey(legacy192), isNull);
       expect(validateAesKey(legacy256HexLooking), isNull);
 
-      expect(parseAesKey(legacy128).bytes, equals(utf8.encode(legacy128)));
-      expect(parseAesKey(legacy192).bytes, equals(utf8.encode(legacy192)));
+      expect(parseAesKey(legacy128), equals(utf8.encode(legacy128)));
+      expect(parseAesKey(legacy192), equals(utf8.encode(legacy192)));
       expect(
-        parseAesKey(legacy256HexLooking).bytes,
+        parseAesKey(legacy256HexLooking),
         equals(utf8.encode(legacy256HexLooking)),
       );
     });
@@ -117,7 +117,7 @@ void main() {
       for (var i = 0; i < samples; i++) {
         final key = generateRandomAesKey();
         generatedKeys.add(key);
-        seenByteValues.addAll(parseAesKey(key).bytes);
+        seenByteValues.addAll(parseAesKey(key));
       }
 
       expect(generatedKeys.length, equals(samples));

@@ -7,13 +7,14 @@
 
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qrypt_core/qrypt_core.dart';
 
 void main() {
   group('AES Random IV & Nonce Regression Tests', () {
-    final key = encrypt.Key.fromUtf8('12345678901234567890123456789012');
+    final key = Uint8List.fromList(
+      utf8.encode('12345678901234567890123456789012'),
+    );
     final plaintext = Uint8List.fromList(
       utf8.encode('TopSecretConfidentialMessagePayload123456'),
     );

@@ -8,7 +8,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 import 'package:qrypt_core/qrypt_core.dart';
@@ -134,7 +133,7 @@ void main() {
         final parts = InputHandler.parseByColon(deobf.text);
         expect(parts.length, 2);
 
-        final key = encrypt.Key.fromUtf8(testKey);
+        final key = Uint8List.fromList(utf8.encode(testKey));
         final decrypted = Aes.decryptAesGcm(parts[0], parts[1], key);
         expect(decrypted, isNotNull);
         qDecrypt.deCompressedText = decrypted!;

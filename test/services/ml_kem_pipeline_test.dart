@@ -96,8 +96,8 @@ void main() {
       final keyFromBase64 = parseAesKey(senderSharedSecretBase64);
       final keyFromHex = parseAesKey(senderSharedSecretHex);
 
-      expect(keyFromBase64.bytes, equals(senderSharedSecret));
-      expect(keyFromHex.bytes, equals(senderSharedSecret));
+      expect(keyFromBase64, equals(senderSharedSecret));
+      expect(keyFromHex, equals(senderSharedSecret));
     });
 
     test('AESKey model reports 32 byteLength and 256 bitLength for KEM secrets', () {

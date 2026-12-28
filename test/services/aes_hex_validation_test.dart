@@ -5,8 +5,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import 'dart:convert';
 import 'dart:typed_data';
-import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qrypt_core/qrypt_core.dart';
 
@@ -65,7 +65,7 @@ void main() {
     });
 
     test('decryptAesCbc throws FormatException on odd-length ciphertext or IV', () {
-      final key = encrypt.Key.fromUtf8('12345678901234567890123456789012');
+      final key = Uint8List.fromList(utf8.encode('12345678901234567890123456789012'));
       const validIv = '000102030405060708090a0b0c0d0e0f000102030405060708090a0b0c0d0e0f';
 
       // Odd ciphertext
@@ -82,7 +82,7 @@ void main() {
     });
 
     test('decryptAesCtr throws FormatException on odd-length ciphertext or IV', () {
-      final key = encrypt.Key.fromUtf8('12345678901234567890123456789012');
+      final key = Uint8List.fromList(utf8.encode('12345678901234567890123456789012'));
       const validIv = '000102030405060708090a0b0c0d0e0f000102030405060708090a0b0c0d0e0f';
 
       // Odd ciphertext
@@ -99,7 +99,7 @@ void main() {
     });
 
     test('decryptAesGcm gracefully returns null on odd-length inputs', () {
-      final key = encrypt.Key.fromUtf8('12345678901234567890123456789012');
+      final key = Uint8List.fromList(utf8.encode('12345678901234567890123456789012'));
       const validIv = '000102030405060708090a0b';
 
       expect(Aes.decryptAesGcm('abc', validIv, key), isNull);

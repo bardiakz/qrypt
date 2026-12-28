@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.14.1] - 2026-12-28
+
+### Changed
+- **Core Crypto Upgrade (`qrypt_core ^0.5.1`, `pointycastle 4.0.0`):** Upgraded `qrypt_core` from `^0.4.0` to `^0.5.1` (pulling in `pointycastle 4.0.0`, atomic custom tag registration, removal of debug CWD native loader fallback, `Qrypt.hasVerifiedBinaryPayload` sentinel replacement, strict encrypted non-UTF-8 rejection, v2 map validation/preservation on import/storage, Base64 AES key whitespace rejection, `!useTag` prompt parity, gated release logs, and typed exception preservation).
+- **Removed `encrypt` Dependency:** Removed `encrypt: ^5.0.3` from `dev_dependencies` (dropping transitive `js 0.7.2`) and updated 5 test files (`aes_key_generator_test.dart`, `aes_hex_validation_test.dart`, `aes_random_iv_regression_test.dart`, `compression_hardening_test.dart`, `ml_kem_pipeline_test.dart`) from `encrypt.Key` / `.bytes` to `Uint8List`.
+
+### Fixed
+- **Obfuscation Audit Fixes:** Included post-`5.14.0` fixes in custom map import, encrypt output estimate, and live decrypt tag preview (`be28712`), plus shortened the Flatpak metainfo summary under 35 characters (`85d54a3`).
+
 ## [5.14.0] - 2026-12-20
 
 ### Added
