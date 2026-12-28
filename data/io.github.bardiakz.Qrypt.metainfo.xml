@@ -48,6 +48,11 @@
     </screenshots>
     <launchable type="desktop-id">io.github.bardiakz.Qrypt.desktop</launchable>
     <releases>
+        <release version="5.14.1" date="2026-12-28">
+            <description>
+                <p>Upgraded qrypt_core to 0.5.1 and pointycastle to 4.0.0, removed the encrypt dependency (updating tests to Uint8List), and included post-5.14.0 obfuscation audit fixes and a shorter Flatpak metainfo summary.</p>
+            </description>
+        </release>
         <release version="5.14.0" date="2026-12-20">
             <description>
                 <p>Added a debounced live decrypt tag preview chip, in-place custom profile editing (name and custom sentence templates), a compact encrypt word-count estimate, cross-platform CI with native liboqs 0.17.x smoke tests, changed the manual encryption default to AES-GCM, and updated documentation including docs/obfuscation.md.</p>

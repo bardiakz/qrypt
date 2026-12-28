@@ -702,20 +702,6 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/encrypt-5.0.3.tar.gz",
-        "sha256": "62d9aa4670cc2a8798bab89b39fc71b6dfbacf615de6cf5001fb39f7e4a996a2",
-        "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/encrypt-5.0.3"
-    },
-    {
-        "type": "inline",
-        "contents": "62d9aa4670cc2a8798bab89b39fc71b6dfbacf615de6cf5001fb39f7e4a996a2",
-        "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "encrypt-5.0.3.sha256"
-    },
-    {
-        "type": "archive",
-        "archive-type": "tar-gzip",
         "url": "https://pub.dev/api/archives/es_compression-2.0.16.tar.gz",
         "sha256": "86925c57b61f42bf500f42e1a4186b47a36fcb3fed9cbf697aa86a403c779b4c",
         "strip-components": 0,
@@ -1962,16 +1948,16 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/pointycastle-3.9.1.tar.gz",
-        "sha256": "4be0097fcf3fd3e8449e53730c631200ebc7b88016acecab2b0da2f0149222fe",
+        "url": "https://pub.dev/api/archives/pointycastle-4.0.0.tar.gz",
+        "sha256": "92aa3841d083cc4b0f4709b5c74fd6409a3e6ba833ffc7dc6a8fee096366acf5",
         "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/pointycastle-3.9.1"
+        "dest": ".pub-cache/hosted/pub.dev/pointycastle-4.0.0"
     },
     {
         "type": "inline",
-        "contents": "4be0097fcf3fd3e8449e53730c631200ebc7b88016acecab2b0da2f0149222fe",
+        "contents": "92aa3841d083cc4b0f4709b5c74fd6409a3e6ba833ffc7dc6a8fee096366acf5",
         "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "pointycastle-3.9.1.sha256"
+        "dest-filename": "pointycastle-4.0.0.sha256"
     },
     {
         "type": "archive",
@@ -2102,16 +2088,16 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/qrypt_core-0.4.0.tar.gz",
-        "sha256": "65c470634c06532c2f7f6e2a14d0814e1f1b28d4f0ec6c85ac8b15c16eb5c6c3",
+        "url": "https://pub.dev/api/archives/qrypt_core-0.5.1.tar.gz",
+        "sha256": "cf81035c16d83935bddb3f085bcb7da254e1fdbd95fc2072bd10838f3a0e8ae0",
         "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/qrypt_core-0.4.0"
+        "dest": ".pub-cache/hosted/pub.dev/qrypt_core-0.5.1"
     },
     {
         "type": "inline",
-        "contents": "65c470634c06532c2f7f6e2a14d0814e1f1b28d4f0ec6c85ac8b15c16eb5c6c3",
+        "contents": "cf81035c16d83935bddb3f085bcb7da254e1fdbd95fc2072bd10838f3a0e8ae0",
         "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "qrypt_core-0.4.0.sha256"
+        "dest-filename": "qrypt_core-0.5.1.sha256"
     },
     {
         "type": "archive",
