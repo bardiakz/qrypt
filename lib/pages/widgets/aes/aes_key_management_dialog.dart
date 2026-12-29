@@ -85,7 +85,9 @@ class AESKeyManagementDialog extends ConsumerWidget {
                                   ),
                                 ),
                                 subtitle: Text(
-                                  '$bitLength-bit (${key.byteLength} bytes) • ${key.createdAt.toString().split('.')[0]}',
+                                  key.byteLength == 24
+                                      ? '$bitLength-bit (${key.byteLength} bytes · decrypt-only) • ${key.createdAt.toString().split('.')[0]}'
+                                      : '$bitLength-bit (${key.byteLength} bytes) • ${key.createdAt.toString().split('.')[0]}',
                                 ),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,

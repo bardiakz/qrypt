@@ -155,6 +155,21 @@ class EncryptionCoordinator {
       method == EncryptionMethod.aesCbc ||
       method == EncryptionMethod.aesCtr;
 
+  /// Whether [key] is a valid 192-bit (24-byte / 48-char Hex) AES key.
+  /// AES-192 is kept decrypt-only for legacy compatibility ahead of migrating
+  /// off `pointycastle` to Web Crypto / BoringSSL (which omit AES-192).
+  static bool isAes192Key(String key) {
+    final trimmed = key.trim();
+    if (trimmed.isEmpty || validateAesKey(trimmed) != null) return false;
+    return AESKey(
+          id: '',
+          name: '',
+          key: trimmed,
+          createdAt: DateTime.utc(1970),
+        ).byteLength ==
+        24;
+  }
+
   static Qrypt createEmptyQrypt() => Qrypt(
     text: '',
     encryption: EncryptionMethod.aesGcm,
@@ -164,9 +179,12 @@ class EncryptionCoordinator {
   );
 
   /// Resolves the initial saved AES key to auto-select when [EncryptionPage]
-  /// mounts (last-used key if still present, or the sole saved key).
+  /// mounts (last-used encrypt-eligible key if still present, or the sole
+  /// encrypt-eligible saved key). Skips decrypt-only 192-bit keys.
   Future<AESKey?> resolveInitialAesKey() async {
-    final keys = await _aesKeyStorage.getKeys();
+    final keys = (await _aesKeyStorage.getKeys())
+        .where((k) => k.byteLength != 24)
+        .toList();
     if (keys.isEmpty) return null;
 
     final lastUsedId = await _aesKeyStorage.getLastUsedKeyId();

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.16.0] - 2026-12-29
+
+### Changed
+- **AES-192 Decrypt-Only (Legacy Compatibility):** Restricted new encryption to AES-128 and AES-256 ahead of a future migration off `pointycastle` to Web Crypto / BoringSSL (which omit AES-192). Added `EncryptionCoordinator.isAes192Key`, skipped 192-bit keys in `resolveInitialAesKey()` and `AESKeySelector` auto-selection (`encrypt`/`both`), added contextual inline notes under `AESKeySelector` when only 192-bit keys exist or one is explicitly selected, blocked 192-bit keys in `EncryptionPage` (without sticking a prompted 192-bit key into Encrypt selection, clearing queued SnackBars so the warning appears immediately), added inline Encrypt-mode validation in `CustomAesKeyField`, labeled saved 192-bit keys `· decrypt-only` across `AESKeySelector` (`encrypt`/`both`) and `AESKeyManagementDialog`, removed `192-bit (48-char Hex)` from the `CreateAESKeyDialog` generator dropdown, and updated the `KeyManagementPage` AES subtitle. Existing 192-bit keys can still be pasted, saved (with an inline decrypt-only notice), and used to decrypt legacy messages.
+- **macOS `liboqs` Smoke Test Split:** Moved the `macos-latest` native `liboqs` smoke test from `.github/workflows/ci.yml` into a dedicated `.github/workflows/macos-smoke.yml` workflow triggered on `workflow_dispatch`, `v*` tags, or pushes/PRs touching `macos/**`, `liboqs-0.17.0/**`, `pubspec.yaml`, `pubspec.lock`, `test/integration/liboqs_native_smoke_test.dart`, or the workflow file itself. Kept the `windows-latest` smoke test in `.github/workflows/ci.yml`.
+- **Documentation:** Updated `README.md` (Encryption, Key Management, Ciphers table, and Limitations) to document upstream `pointycastle` maintenance status (no known vulnerabilities affecting Qrypt's current usage; future migration planned) and the AES-192 decrypt-only policy.
+
+### Added
+- **AES-192 Decrypt-Only Tests:** Updated the generator dropdown test and added widget/unit tests in `test/widgets/aes_key_widgets_test.dart` and `test/widget_test.dart` covering `isAes192Key`, auto-select skipping, empty-vault and selected-key inline notes, consistent `· decrypt-only` labels (`AESKeySelector` `encrypt`/`both` and `AESKeyManagementDialog`, plain in Decrypt), `CustomAesKeyField`, `CreateAESKeyDialog`, and the non-sticky `EncryptionPage._encrypt()` prompt SnackBar.
+
 ## [5.15.1] - 2026-12-29
 
 ### Fixed

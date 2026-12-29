@@ -25,7 +25,7 @@ All GitHub Release builds include a `qrypt-v<version>-SHA256SUMS.txt` manifest.
 ## Features
 
 ### Encryption
-- **AES-GCM** (default), **AES-CBC**, and **AES-CTR** with 128, 192, or 256-bit keys and random IVs.
+- **AES-GCM** (default), **AES-CBC**, and **AES-CTR** with 128 or 256-bit keys and random IVs *(192-bit keys are decrypt-only for legacy compatibility)*.
 - **RSA-OAEP-256** (2048, 3072, 4096-bit) with pre-encryption payload size checks.
 - **ML-KEM** (FIPS 203): 512, 768 (default), and 1024 with automatic parameter-set detection from recipient public keys. Compression is locked to `None` in ML-KEM mode.
 - **None:** Passes plaintext directly to signing/obfuscation (shows an in-app warning; falls back to Base64 if obfuscation is also `None`).
@@ -97,7 +97,7 @@ Sign the KEM package with **ML-DSA** or **RSA-PSS** to verify sender identity an
 
 Keys are stored locally using `FlutterSecureStorage` (Android Keystore, Apple Keychain with `unlocked_this_device`, Linux Secret Service via `libsecret`, Windows DPAPI):
 
-- **AES:** 128, 192, and 256-bit keys (supports raw 16/24/32-byte UTF-8, Base64, and Hex formats).
+- **AES:** 128 and 256-bit keys for encryption; 192-bit keys are kept decrypt-only for legacy compatibility (supports raw UTF-8, Base64, and Hex formats).
 - **RSA:** 2048, 3072 (default), and 4096-bit key pairs with PEM/PKCS#8 import/export and separate keys for encryption and signing.
 - **ML-KEM & ML-DSA:** On-device generation and management for all standard parameter sets.
 - **Custom profiles:** Local generation, JSON/seed import & export, and QR sharing (`obfslot:` Slot Seed profiles and 17-entry v2 maps).
@@ -118,7 +118,8 @@ Keys are stored locally using `FlutterSecureStorage` (Android Keystore, Apple Ke
 
 ### Limitations & Threat Model
 - **Optional routing tags:** 6-character routing tags are optional, unauthenticated pipeline hints for single-tap decryption—not a security boundary. When tags are enabled, check the `Signed` badge if message authenticity matters; turn tags off for zero pipeline metadata and strict manual verification.
-- **Cipher modes:** `AES-GCM` provides authenticated encryption, while `AES-CBC` and `AES-CTR` are unauthenticated unless paired with a signature.
+- **Cipher modes & `pointycastle` status:** `AES-GCM` provides authenticated encryption, while `AES-CBC` and `AES-CTR` are unauthenticated unless paired with a signature. Upstream `pointycastle` (used via `qrypt_core`) is no longer actively maintained (no known vulnerabilities affect Qrypt's current usage); a future migration to a maintained backend (such as `webcrypto` / BoringSSL) is planned.
+- **AES-192 decrypt-only:** New encryption is restricted to AES-128 and AES-256 because the Web Crypto API and BoringSSL omit AES-192. Existing AES-192 keys and messages remain decryptable for backward compatibility.
 - **Compress-then-encrypt:** Compression runs before encryption (practical for manual messages, though avoid compressing secrets mixed with attacker-controlled input if length leakage matters).
 - **Stateless messaging:** Qrypt is a stateless copy-paste utility with no automatic forward secrecy or ratcheting unless keys are rotated manually (e.g., via ML-KEM).
 - **Obfuscation scope:** Word-, letter-, and rotating-sentence formats (`EN1`/`EN2`/`EN3`/`FA1`/`FA2`/`FA3`, including custom `obfslot:` profiles) are text-masking formats for transport compatibility, not covert steganography.
@@ -130,9 +131,9 @@ Keys are stored locally using `FlutterSecureStorage` (Android Keystore, Apple Ke
 ### Ciphers
 | Algorithm | Key Size / Spec | Type | Post-Quantum |
 |---|---|---|:---:|
-| **AES-GCM** | 128, 192, 256-bit | Symmetric | Yes* (256-bit) |
-| **AES-CBC** | 128, 192, 256-bit | Symmetric | Yes* (256-bit) |
-| **AES-CTR** | 128, 192, 256-bit | Symmetric | Yes* (256-bit) |
+| **AES-GCM** | 128, 256-bit *(192-bit decrypt-only)* | Symmetric | Yes* (256-bit) |
+| **AES-CBC** | 128, 256-bit *(192-bit decrypt-only)* | Symmetric | Yes* (256-bit) |
+| **AES-CTR** | 128, 256-bit *(192-bit decrypt-only)* | Symmetric | Yes* (256-bit) |
 | **RSA-OAEP-256** | 2048, 3072, 4096-bit | Asymmetric | No |
 | **ML-KEM** | 512, 768, 1024 (FIPS 203) | Asymmetric | Yes |
 

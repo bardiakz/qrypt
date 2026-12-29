@@ -13,6 +13,7 @@ import '../../../providers/aes_providers.dart';
 import '../../../providers/encryption_providers.dart';
 import '../../../resources/constants.dart';
 import '../../../resources/global_resources.dart';
+import '../../../services/encryption_coordinator.dart';
 import '../aes/create_aes_key_dialog.dart';
 
 /// Custom AES key text field with visibility toggle, paste, random generation
@@ -62,10 +63,16 @@ class _CustomAesKeyFieldState extends ConsumerState<CustomAesKeyField> {
           context: context,
           primaryColor: widget.primaryColor,
           labelText: 'Custom AES Key',
-          hintText: '16, 24, or 32 characters',
+          hintText: widget.isEncryptMode
+              ? '16 or 32 bytes (24/44 Base64 or 64 Hex)'
+              : '16, 24, or 32 characters',
           errorText: controller.text.isEmpty
               ? null
-              : validateAesKey(controller.text),
+              : (validateAesKey(controller.text) ??
+                    (widget.isEncryptMode &&
+                            EncryptionCoordinator.isAes192Key(controller.text)
+                        ? 'AES-192 is decrypt-only. Use a 128-bit or 256-bit key for encryption.'
+                        : null)),
           suffixIcon: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

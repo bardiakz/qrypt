@@ -12,6 +12,7 @@ import 'package:uuid/uuid.dart';
 import 'package:qrypt_core/qrypt_core.dart';
 import '../../../providers/aes_providers.dart';
 import '../../../resources/global_resources.dart';
+import '../../../services/encryption_coordinator.dart';
 
 class CreateAESKeyDialog extends ConsumerStatefulWidget {
   final Color primaryColor;
@@ -113,7 +114,7 @@ class _CreateAESKeyDialogState extends ConsumerState<CreateAESKeyDialog> {
                             decoration: InputDecoration(
                               labelText: 'AES Secret Key',
                               hintText:
-                                  '16/24/32 chars, or 24/44 Base64, 48/64 Hex',
+                                  '16/32 bytes, or 24/44 Base64, 64 Hex',
                               errorText: _keyController.text.isEmpty
                                   ? null
                                   : validateAesKey(_keyController.text),
@@ -156,10 +157,16 @@ class _CreateAESKeyDialogState extends ConsumerState<CreateAESKeyDialog> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Enter raw 16/24/32-byte text, 24-char Base64 (128-bit), 48-char Hex (192-bit), or 44-char Base64 / 64-char Hex (256-bit).',
+                            EncryptionCoordinator.isAes192Key(
+                                  _keyController.text,
+                                )
+                                ? 'AES-192 is decrypt-only (legacy compatibility) — you can save this key to decrypt old messages, but new encryption requires 128-bit or 256-bit.'
+                                : 'New keys: 128-bit (16 bytes / 24-char Base64) or 256-bit (32 bytes / 44-char Base64 / 64-char Hex). AES-192 (24 bytes / 48-char Hex) is decrypt-only.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey[600],
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -188,10 +195,6 @@ class _CreateAESKeyDialogState extends ConsumerState<CreateAESKeyDialog> {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
-                                    '192-bit (48-char Hex)',
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  Text(
                                     '256-bit (44-char Base64)',
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -201,13 +204,6 @@ class _CreateAESKeyDialogState extends ConsumerState<CreateAESKeyDialog> {
                                 value: 16,
                                 child: Text(
                                   '128-bit (24-char Base64)',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              DropdownMenuItem(
-                                value: 24,
-                                child: Text(
-                                  '192-bit (48-char Hex)',
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),

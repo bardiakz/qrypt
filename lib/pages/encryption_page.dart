@@ -946,6 +946,19 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
             return;
           }
 
+          if (EncryptionCoordinator.isAes192Key(chosenKey!.key)) {
+            final messenger = ScaffoldMessenger.of(context);
+            messenger.clearSnackBars();
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  'AES-192 key "${chosenKey!.name}" is decrypt-only and wasn\'t selected for encryption. Choose or create a 128-bit or 256-bit key.',
+                ),
+              ),
+            );
+            return;
+          }
+
           activeAesKey = chosenKey;
           ref.read(selectedAESEncryptKeyProvider.notifier).state = chosenKey;
           _customAesKeyController.text = chosenKey!.key;
@@ -959,6 +972,18 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(SnackBar(content: Text(validationError)));
+          }
+          return;
+        }
+        if (EncryptionCoordinator.isAes192Key(aesKeyToUse)) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'AES-192 is decrypt-only (legacy compatibility). Use a 128-bit or 256-bit key for new messages.',
+                ),
+              ),
+            );
           }
           return;
         }

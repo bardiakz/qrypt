@@ -66,13 +66,9 @@ jobs:
           fi
 
   liboqs-smoke:
-    name: Native liboqs Smoke Test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Native liboqs Smoke Test (windows-latest)
+    runs-on: windows-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

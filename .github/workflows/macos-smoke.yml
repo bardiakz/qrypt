@@ -1,0 +1,59 @@
+name: Native liboqs Smoke Test (macOS)
+
+'on':
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+    paths:
+      - 'macos/**'
+      - 'liboqs-0.17.0/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'test/integration/liboqs_native_smoke_test.dart'
+      - '.github/workflows/macos-smoke.yml'
+  pull_request:
+    paths:
+      - 'macos/**'
+      - 'liboqs-0.17.0/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'test/integration/liboqs_native_smoke_test.dart'
+      - '.github/workflows/macos-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  liboqs-smoke-macos:
+    name: Native liboqs Smoke Test (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run native liboqs smoke test (fail on [oqs] Warning)
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test test/integration/liboqs_native_smoke_test.dart 2>&1 | tee smoke_output.log
+          if grep -q '\[oqs\] Warning:' smoke_output.log; then
+            echo "::error::Detected liboqs version mismatch warning during smoke test."
+            exit 1
+          fi

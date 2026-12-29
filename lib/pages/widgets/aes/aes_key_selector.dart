@@ -109,49 +109,87 @@ class AESKeySelector extends ConsumerWidget {
                 }
               }
 
-              if (currentSelectedKey == null && deduplicatedKeys.isNotEmpty) {
-                currentSelectedKey = deduplicatedKeys.first;
+              final encryptEligibleKeys = keyType == AESKeyType.decrypt
+                  ? deduplicatedKeys
+                  : deduplicatedKeys.where((k) => k.byteLength != 24).toList();
+
+              if (currentSelectedKey == null &&
+                  encryptEligibleKeys.isNotEmpty) {
+                final autoSelectedKey = encryptEligibleKeys.first;
+                currentSelectedKey = autoSelectedKey;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
-                  _updateSelectedProvider(ref, deduplicatedKeys.first);
+                  _updateSelectedProvider(ref, autoSelectedKey);
                 });
               }
 
-              return DropdownButtonFormField<AESKey>(
-                initialValue: currentSelectedKey,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  hintText: 'Select AES key',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: primaryColor, width: 2),
-                  ),
-                ),
-                items: [
-                  ...deduplicatedKeys.map((k) {
-                    return DropdownMenuItem<AESKey>(
-                      value: k,
-                      child: Text(
-                        '${k.name} (${k.bitLength}-bit)',
-                        overflow: TextOverflow.ellipsis,
+              final showOnly192Note =
+                  keyType != AESKeyType.decrypt &&
+                  currentSelectedKey == null &&
+                  deduplicatedKeys.isNotEmpty &&
+                  encryptEligibleKeys.isEmpty;
+              final showSelected192Note =
+                  keyType != AESKeyType.decrypt &&
+                  currentSelectedKey != null &&
+                  !currentSelectedKey.isCustom &&
+                  currentSelectedKey.byteLength == 24;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<AESKey>(
+                    initialValue: currentSelectedKey,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      hintText: 'Select AES key',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                    );
-                  }),
-                  DropdownMenuItem<AESKey>(
-                    value: AESKey.custom,
-                    child: const Text(
-                      'Custom / Manual Input',
-                      overflow: TextOverflow.ellipsis,
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: primaryColor, width: 2),
+                      ),
                     ),
+                    items: [
+                      ...deduplicatedKeys.map((k) {
+                        final isDecryptOnly192 =
+                            keyType != AESKeyType.decrypt && k.byteLength == 24;
+                        return DropdownMenuItem<AESKey>(
+                          value: k,
+                          child: Text(
+                            isDecryptOnly192
+                                ? '${k.name} (192-bit · decrypt-only)'
+                                : '${k.name} (${k.bitLength}-bit)',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }),
+                      DropdownMenuItem<AESKey>(
+                        value: AESKey.custom,
+                        child: const Text(
+                          'Custom / Manual Input',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                    onChanged: (k) {
+                      if (k != null) {
+                        _updateSelectedProvider(ref, k);
+                      }
+                    },
                   ),
+                  if (showOnly192Note || showSelected192Note) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      showSelected192Note
+                          ? 'This 192-bit key is decrypt-only (legacy compatibility). Select or create a 128-bit or 256-bit key to encrypt.'
+                          : 'Only 192-bit keys are saved (decrypt-only). Create or enter a 128-bit or 256-bit key to encrypt.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ],
-                onChanged: (k) {
-                  if (k != null) {
-                    _updateSelectedProvider(ref, k);
-                  }
-                },
               );
             },
             loading: () => const Center(

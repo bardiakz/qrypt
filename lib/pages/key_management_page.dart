@@ -82,7 +82,7 @@ class KeyManagementPage extends ConsumerWidget {
               _buildSectionHeader(
                 context,
                 'AES Keys',
-                'Symmetric encryption keys (128, 192, or 256-bit)',
+                'Symmetric encryption keys (128 or 256-bit; 192-bit decrypt-only)',
                 Icons.vpn_key,
                 primaryColor,
               ),
