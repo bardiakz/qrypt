@@ -2060,30 +2060,16 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/qr-3.0.3.tar.gz",
-        "sha256": "2c0189dca64a3ab08dda7acd7911c89af2374f08eb4eaded3e8ef4609f3b9c8b",
+        "url": "https://pub.dev/api/archives/qr-4.0.1.tar.gz",
+        "sha256": "f9461594b257c2ec882159fb8100db28408f6aacdba5b21f109708bce2e482b6",
         "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/qr-3.0.3"
+        "dest": ".pub-cache/hosted/pub.dev/qr-4.0.1"
     },
     {
         "type": "inline",
-        "contents": "2c0189dca64a3ab08dda7acd7911c89af2374f08eb4eaded3e8ef4609f3b9c8b",
+        "contents": "f9461594b257c2ec882159fb8100db28408f6aacdba5b21f109708bce2e482b6",
         "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "qr-3.0.3.sha256"
-    },
-    {
-        "type": "archive",
-        "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/qr_flutter-4.1.0.tar.gz",
-        "sha256": "5095f0fc6e3f71d08adef8feccc8cea4f12eec18a2e31c2e8d82cb6019f4b097",
-        "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/qr_flutter-4.1.0"
-    },
-    {
-        "type": "inline",
-        "contents": "5095f0fc6e3f71d08adef8feccc8cea4f12eec18a2e31c2e8d82cb6019f4b097",
-        "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "qr_flutter-4.1.0.sha256"
+        "dest-filename": "qr-4.0.1.sha256"
     },
     {
         "type": "archive",

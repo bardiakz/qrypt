@@ -48,6 +48,16 @@
     </screenshots>
     <launchable type="desktop-id">io.github.bardiakz.Qrypt.desktop</launchable>
     <releases>
+        <release version="5.15.1" date="2026-12-29">
+            <description>
+                <p>Replaced qr_flutter with qr 4.0.1 to emit standard ECI 26 (UTF-8) headers for Persian and other non-ASCII QR codes, added a 4-module quiet zone renderer and non-ASCII scanner hint, and switched QR density/capacity checks to UTF-8 byte length.</p>
+            </description>
+        </release>
+        <release version="5.15.0" date="2026-12-29">
+            <description>
+                <p>Added customizable local Encrypt and Decrypt Default Presets, an opt-in Remember Last Used Options toggle in Settings, a platform-aware Full-Screen Swipe toggle, Custom pill badges and Reset Default visibility, live custom-map refresh and missing-profile hints, compact character-count estimates, and a tagless decrypt hint.</p>
+            </description>
+        </release>
         <release version="5.14.1" date="2026-12-28">
             <description>
                 <p>Upgraded qrypt_core to 0.5.1 and pointycastle to 4.0.0, removed the encrypt dependency (updating tests to Uint8List), and included post-5.14.0 obfuscation audit fixes and a shorter Flatpak metainfo summary.</p>
