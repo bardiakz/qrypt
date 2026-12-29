@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.15.1] - 2026-12-29
+
+### Fixed
+- **Persian & Non-ASCII QR Code Encoding (`qr ^4.0.1`):** Replaced `qr_flutter: ^4.1.0` (which pinned `qr 3.0.3` without ECI support) with direct `qr: ^4.0.1` and a crisp `CustomPainter` (`QrMatrixView`) with a 4-module ISO/IEC 18004 quiet zone. Non-ASCII payloads (Persian, Arabic, Hiragana, emoji, and Latin-1 extended characters) now emit the standard **ECI 26 (UTF-8)** header via `buildQrPayload`, while ASCII-only payloads stay ECI-free and benefit from compact Numeric/Alphanumeric modes.
+- **QR UTF-8 Density & Capacity Checks:** Switched the dense-QR warning threshold (`> 1,200`) and oversized payload message in `QrShareDialog` to account for UTF-8 byte length (2 bytes per Persian character).
+
+### Added
+- **Non-ASCII QR Scanner Hint:** Displayed a compact hint in `QrShareDialog` when sharing non-ASCII text advising users to use a UTF-8 scanner (e.g. Binary Eye) or Copy if a built-in scanner shows `'???'`.
+- **QR Bitstream & Persian Tests:** Updated `test/widgets/qr_share_dialog_test.dart` to verify the raw unmasked ECI 26 (`011100011010`) bitstream prefix for `'سلام'` and `'café'`, ASCII omission on `'hello'`, UTF-8 byte-based dense warnings, the non-ASCII hint visibility, and lowercase byte-mode overflow tests.
+
+### Changed
+- **Dependency Cleanup:** Removed `qr_flutter` (`4.1.0`) and promoted `qr` from transitive `3.0.3` to direct `^4.0.1`. Cached the computed `QrImage` inside `QrShareDialog` so zooming does not re-evaluate masks.
+
 ## [5.15.0] - 2026-12-29
 
 ### Added
