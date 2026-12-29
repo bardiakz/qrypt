@@ -250,11 +250,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        await tester.scrollUntilVisible(find.text('Security'), 200);
         expect(find.text('Security'), findsOneWidget);
         final toggleFinder = find.widgetWithText(
           SwitchListTile,
           'Protect Sensitive Clipboard',
         );
+        await tester.ensureVisible(toggleFinder);
+        await tester.pumpAndSettle();
         expect(toggleFinder, findsOneWidget);
         expect(tester.widget<SwitchListTile>(toggleFinder).value, isTrue);
 

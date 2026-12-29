@@ -22,6 +22,7 @@ import '../providers/resource_providers.dart';
 import '../resources/constants.dart';
 import '../resources/global_resources.dart';
 import '../services/encryption_coordinator.dart';
+import '../services/obfuscation/custom_map_storage_service.dart';
 import '../services/settings/settings_storage_service.dart';
 import 'key_management_page.dart';
 import 'widgets/aes/aes_key_management_dialog.dart';
@@ -63,6 +64,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
   final _rsaVerifyPublicKeyController = TextEditingController();
 
   bool _isKeyPromptActive = false;
+  bool _isSwitchingMode = false;
   String _mlKemSharedSecret = '';
 
   // Metadata-only snapshot from the most recent successful decryption
@@ -374,6 +376,17 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
     }
   }
 
+  void _handleHorizontalSwipe(DragEndDetails details) {
+    const double sensitivity = 280.0;
+    final velocity = details.primaryVelocity;
+    if (velocity == null) return;
+    if (velocity > sensitivity) {
+      _onSwipeRight();
+    } else if (velocity < -sensitivity) {
+      _onSwipeLeft();
+    }
+  }
+
   void _onShortcutTriggerProcess() {
     if (ref.read(isProcessingProvider)) return;
     final isEncryptMode = ref.read(appModeProvider) == AppMode.encrypt;
@@ -463,10 +476,54 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
       }
     });
     ref.listen(appModeProvider, (previous, next) {
-      if (previous != next && _mlKemSharedSecret.isNotEmpty) {
-        setState(() {
-          _mlKemSharedSecret = '';
-        });
+      if (previous != next) {
+        if (_mlKemSharedSecret.isNotEmpty) {
+          setState(() {
+            _mlKemSharedSecret = '';
+          });
+        }
+        if (previous != null) {
+          final profiles = CustomMapStorageService.instance.profiles;
+          _isSwitchingMode = true;
+          try {
+            if (previous == AppMode.encrypt && next == AppMode.decrypt) {
+              ref.read(encryptSessionOptionsProvider.notifier).state =
+                  captureCurrentEncryptOptionsFromWidget(ref).options;
+              final decryptSession = ref.read(decryptSessionOptionsProvider);
+              if (decryptSession != null) {
+                final resolved = decryptSession.resolveAgainstProfiles(profiles);
+                ref.read(selectedCompressionProvider.notifier).state =
+                    resolved.compression;
+                ref.read(selectedEncryptionProvider.notifier).state =
+                    resolved.encryption;
+                ref.read(selectedObfuscationProvider.notifier).state =
+                    resolved.obfuscation;
+                ref.read(selectedSignProvider.notifier).state = resolved.sign;
+                ref.read(selectedCustomMapProvider.notifier).state =
+                    resolved.findCustomProfile(profiles);
+              }
+            } else if (previous == AppMode.decrypt && next == AppMode.encrypt) {
+              ref.read(decryptSessionOptionsProvider.notifier).state =
+                  captureCurrentDecryptOptionsFromWidget(ref);
+              final encryptSession = ref.read(encryptSessionOptionsProvider);
+              if (encryptSession != null) {
+                final resolved = encryptSession.resolveAgainstProfiles(profiles);
+                ref.read(selectedCompressionProvider.notifier).state =
+                    resolved.compression;
+                ref.read(selectedEncryptionProvider.notifier).state =
+                    resolved.encryption;
+                ref.read(selectedObfuscationProvider.notifier).state =
+                    resolved.obfuscation;
+                ref.read(selectedSignProvider.notifier).state = resolved.sign;
+                ref.read(useTagProvider.notifier).state = resolved.useTag;
+                ref.read(selectedCustomMapProvider.notifier).state =
+                    resolved.findCustomProfile(profiles);
+              }
+            }
+          } finally {
+            _isSwitchingMode = false;
+          }
+        }
       }
       ref.read(currentTextControllerProvider.notifier).state =
           next == AppMode.encrypt
@@ -513,6 +570,26 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         _dsaPublicKeyController.text = next;
       }
     });
+    void persistIfRemembered() {
+      if (_isSwitchingMode) return;
+      if (!ref.read(rememberLastUsedOptionsProvider)) return;
+      if (ref.read(appModeProvider) == AppMode.encrypt) {
+        final snapshot = captureCurrentEncryptOptionsFromWidget(ref);
+        SettingsStorageService.saveLastUsedEncryptOptions(snapshot);
+      } else {
+        final snapshot = captureCurrentDecryptOptionsFromWidget(ref);
+        SettingsStorageService.saveLastUsedDecryptOptions(snapshot);
+      }
+    }
+
+    ref.listen(defaultEncryptionProvider, (_, _) => persistIfRemembered());
+    ref.listen(autoDetectTagProvider, (_, _) => persistIfRemembered());
+    ref.listen(useTagProvider, (_, _) => persistIfRemembered());
+    ref.listen(selectedEncryptionProvider, (_, _) => persistIfRemembered());
+    ref.listen(selectedCompressionProvider, (_, _) => persistIfRemembered());
+    ref.listen(selectedSignProvider, (_, _) => persistIfRemembered());
+    ref.listen(selectedObfuscationProvider, (_, _) => persistIfRemembered());
+    ref.listen(selectedCustomMapProvider, (_, _) => persistIfRemembered());
   }
 
   @override
@@ -520,8 +597,16 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
     final appMode = ref.watch(appModeProvider);
     final isEncryptMode = appMode == AppMode.encrypt;
     final primaryColor = ref.watch(primaryColorProvider);
+    final defaultEncryption = ref.watch(defaultEncryptionProvider);
+    final defaultPreset = ref.watch(defaultPresetProvider);
     final selectedEncryption = ref.watch(selectedEncryptionProvider);
-    final isMLKemMode = selectedEncryption == EncryptionMethod.mlKem;
+    final fullScreenSwipe = ref.watch(fullScreenSwipeProvider);
+    final effectiveEncryptMethod = defaultEncryption
+        ? defaultPreset.encryption
+        : selectedEncryption;
+    final isMLKemMode = isEncryptMode
+        ? effectiveEncryptMethod == EncryptionMethod.mlKem
+        : selectedEncryption == EncryptionMethod.mlKem;
     final shouldShowKemSecret = isEncryptMode
         ? (isMLKemMode && _mlKemSharedSecret.isNotEmpty)
         : (_mlKemSharedSecret.isNotEmpty &&
@@ -565,26 +650,24 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
                     ? (constraints.maxWidth - 840) / 2 +
                           AppConstants.smallPadding
                     : AppConstants.smallPadding;
-                return ListView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: horizontalMargin,
-                    vertical: AppConstants.smallPadding,
-                  ),
-                  children: [
-                    // Header with mode switch and settings (swipe restricted to header bar)
-                    GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onHorizontalDragEnd: (DragEndDetails details) {
-                        const double sensitivity = 100.0;
-                        if (details.primaryVelocity != null) {
-                          if (details.primaryVelocity! > sensitivity) {
-                            _onSwipeRight();
-                          } else if (details.primaryVelocity! < -sensitivity) {
-                            _onSwipeLeft();
-                          }
-                        }
-                      },
-                      child: Padding(
+                return GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragEnd: fullScreenSwipe
+                      ? _handleHorizontalSwipe
+                      : null,
+                  child: ListView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalMargin,
+                      vertical: AppConstants.smallPadding,
+                    ),
+                    children: [
+                      // Header with mode switch and settings
+                      GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onHorizontalDragEnd: fullScreenSwipe
+                            ? null
+                            : _handleHorizontalSwipe,
+                        child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppConstants.smallPadding,
                           vertical: AppConstants.smallPadding,
@@ -774,6 +857,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
                       onKemKeySaved: () => setState(() {}),
                     ),
                   ],
+                  ),
                 );
               },
             ),
@@ -793,9 +877,16 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
     if (_isKeyPromptActive || ref.read(isProcessingProvider)) return;
 
     final coordinator = _createCoordinator();
+    final profiles = CustomMapStorageService.instance.profiles;
+    final resolvedDefaultPreset = ref
+        .read(defaultPresetProvider)
+        .resolveAgainstProfiles(profiles);
     final effectiveEncryption = defaultEncryption
-        ? EncryptionMethod.aesGcm
+        ? resolvedDefaultPreset.encryption
         : selectedEncryption;
+    final effectiveCustomMap = defaultEncryption
+        ? resolvedDefaultPreset.findCustomProfile(profiles)
+        : ref.read(selectedCustomMapProvider);
 
     if (effectiveEncryption != EncryptionMethod.mlKem &&
         _encryptTextController.text.trim().isEmpty) {
@@ -882,7 +973,8 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
     Qrypt? inFlightInput;
 
     try {
-      if (defaultEncryption && _mlKemSharedSecret.isNotEmpty) {
+      if (effectiveEncryption != EncryptionMethod.mlKem &&
+          _mlKemSharedSecret.isNotEmpty) {
         setState(() {
           _mlKemSharedSecret = '';
         });
@@ -892,13 +984,14 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         EncryptPayloadRequest(
           inputText: _encryptTextController.text,
           defaultEncryption: defaultEncryption,
+          defaultPreset: resolvedDefaultPreset,
           selectedEncryption: selectedEncryption,
           selectedObfuscation: selectedObfuscation,
           selectedCompression: selectedCompression,
           selectedSign: ref.read(selectedSignProvider),
           useTagManually: useTagManually,
           aesKeyToUse: aesKeyToUse,
-          selectedCustomMap: ref.read(selectedCustomMapProvider),
+          selectedCustomMap: effectiveCustomMap,
           kemReceiverPublicKey: _mlKemPublicKeyController.text,
           selectedRsaEncryptKeyPair: ref.read(
             selectedRSAEncryptKeyPairProvider,
@@ -916,8 +1009,7 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
 
       final result = await coordinator.executeEncrypt(
         payload,
-        captureKemSharedSecret:
-            !defaultEncryption && selectedEncryption == EncryptionMethod.mlKem,
+        captureKemSharedSecret: effectiveEncryption == EncryptionMethod.mlKem,
       );
 
       if (!mounted) {
@@ -932,16 +1024,14 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         MemoryWiper.wipeQrypt(prevEncrypt);
       }
 
-      if (!defaultEncryption) {
-        if (result.encodedKemSharedSecret.isNotEmpty) {
-          setState(() {
-            _mlKemSharedSecret = result.encodedKemSharedSecret;
-          });
-        } else if (_mlKemSharedSecret.isNotEmpty) {
-          setState(() {
-            _mlKemSharedSecret = '';
-          });
-        }
+      if (result.encodedKemSharedSecret.isNotEmpty) {
+        setState(() {
+          _mlKemSharedSecret = result.encodedKemSharedSecret;
+        });
+      } else if (_mlKemSharedSecret.isNotEmpty) {
+        setState(() {
+          _mlKemSharedSecret = '';
+        });
       }
 
       if (isAes && activeAesKey != null) {
@@ -1081,9 +1171,42 @@ class _EncryptionPageState extends ConsumerState<EncryptionPage> {
         setState(() {
           _lastDecryptSummary = null;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Decryption failed: ${e.toString()}')),
-        );
+        if (autoDetectTag &&
+            e is FormatException &&
+            e.message == 'Invalid tag format') {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'No tag found. Turn off Auto-detect to decrypt with manual options.',
+              ),
+              action: SnackBarAction(
+                label: 'Manual',
+                onPressed: () {
+                  final profiles = CustomMapStorageService.instance.profiles;
+                  final preset = ref
+                      .read(defaultDecryptPresetProvider)
+                      .resolveAgainstProfiles(profiles);
+                  ref.read(autoDetectTagProvider.notifier).state = false;
+                  ref.read(selectedCompressionProvider.notifier).state =
+                      preset.compression;
+                  ref.read(selectedEncryptionProvider.notifier).state =
+                      preset.encryption;
+                  ref.read(selectedObfuscationProvider.notifier).state =
+                      preset.obfuscation;
+                  ref.read(selectedSignProvider.notifier).state = preset.sign;
+                  ref.read(selectedCustomMapProvider.notifier).state = preset
+                      .findCustomProfile(profiles);
+                  ref.read(decryptSessionOptionsProvider.notifier).state =
+                      preset.copyWith(autoDetectTag: false);
+                },
+              ),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Decryption failed: ${e.toString()}')),
+          );
+        }
       }
     } finally {
       _inFlightContainer = null;

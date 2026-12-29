@@ -15,6 +15,9 @@ import '../../../providers/encryption_providers.dart';
 import '../../../providers/rsa_providers.dart';
 import '../../../resources/constants.dart';
 import '../../../resources/global_resources.dart';
+import '../../../services/obfuscation/custom_map_storage_service.dart';
+import '../../../services/settings/decrypt_preset.dart';
+import '../../../services/settings/settings_storage_service.dart';
 import '../Dropdown_button_forms.dart';
 import '../aes/aes_key_selector.dart';
 import '../ml_kem/kem_key_selector.dart';
@@ -48,14 +51,66 @@ class DecryptConfigSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final autoDetectTag = ref.watch(autoDetectTagProvider);
+    final savedDecryptPreset = ref.watch(defaultDecryptPresetProvider);
     final isProcessing = ref.watch(isProcessingProvider);
     final selectedEncryption = ref.watch(selectedEncryptionProvider);
     final selectedObfuscation = ref.watch(selectedObfuscationProvider);
     final selectedCompression = ref.watch(selectedCompressionProvider);
     final selectedSign = ref.watch(selectedSignProvider);
+    final selectedCustomProfile = ref.watch(selectedCustomMapProvider);
     final selectedDecryptKey = ref.watch(selectedAESDecryptKeyProvider);
     final isCustomDecryptKey =
         selectedDecryptKey == null || selectedDecryptKey.isCustom;
+
+    return ValueListenableBuilder<int>(
+      valueListenable: CustomMapStorageService.instance.changes,
+      builder: (context, _, _) {
+        final profiles = CustomMapStorageService.instance.profiles;
+        final decryptProfileMissing =
+            savedDecryptPreset.obfuscation == ObfuscationMethod.custom &&
+            savedDecryptPreset.findCustomProfile(profiles) == null;
+        final resolvedDecryptPreset = savedDecryptPreset.resolveAgainstProfiles(
+          profiles,
+        );
+    final currentDecryptPreset = DecryptPreset(
+      autoDetectTag: autoDetectTag,
+      encryption: selectedEncryption,
+      compression: selectedCompression,
+      sign: selectedSign,
+      obfuscation: selectedObfuscation,
+      customProfileId: selectedCustomProfile?.id,
+    );
+
+    Future<void> saveCurrentDecryptAsDefault() async {
+      if (!autoDetectTag &&
+          selectedObfuscation == ObfuscationMethod.custom &&
+          (selectedCustomProfile == null ||
+              !selectedCustomProfile.isSupported)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Select a supported custom profile before saving as default.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      await ref
+          .read(defaultDecryptPresetProvider.notifier)
+          .savePreset(currentDecryptPreset);
+      ref.read(decryptSessionOptionsProvider.notifier).state =
+          currentDecryptPreset;
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Decrypt default saved: ${currentDecryptPreset.formatSubtitle(profiles: profiles, resolvedCustomProfile: selectedCustomProfile)}',
+            ),
+          ),
+        );
+      }
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -63,9 +118,29 @@ class DecryptConfigSection extends ConsumerWidget {
         buildSwitchContainer(
           context: context,
           title: 'Auto-detect Settings (from Tag)',
+          badgeLabel: savedDecryptPreset.isBuiltInDefault ? null : 'Custom',
+          subtitle: savedDecryptPreset.isBuiltInDefault
+              ? null
+              : 'Default: ${resolvedDecryptPreset.formatSubtitle(profiles: profiles)}'
+                    '${decryptProfileMissing ? ' (custom profile missing — using EN2 (v2))' : ''}',
           value: autoDetectTag,
-          onChanged: (val) =>
-              ref.read(autoDetectTagProvider.notifier).state = val,
+          onChanged: (val) {
+            ref.read(autoDetectTagProvider.notifier).state = val;
+            if (!val) {
+              ref.read(selectedCompressionProvider.notifier).state =
+                  resolvedDecryptPreset.compression;
+              ref.read(selectedEncryptionProvider.notifier).state =
+                  resolvedDecryptPreset.encryption;
+              ref.read(selectedObfuscationProvider.notifier).state =
+                  resolvedDecryptPreset.obfuscation;
+              ref.read(selectedSignProvider.notifier).state =
+                  resolvedDecryptPreset.sign;
+              ref.read(selectedCustomMapProvider.notifier).state =
+                  resolvedDecryptPreset.findCustomProfile(profiles);
+              ref.read(decryptSessionOptionsProvider.notifier).state =
+                  resolvedDecryptPreset.copyWith(autoDetectTag: false);
+            }
+          },
           primaryColor: primaryColor,
         ),
         if (autoDetectTag) ...[
@@ -82,6 +157,40 @@ class DecryptConfigSection extends ConsumerWidget {
             ),
           ),
           AutoDetectPublicKeyShareSection(primaryColor: primaryColor),
+        ],
+        if (autoDetectTag && !savedDecryptPreset.isBuiltInDefault) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.defaultPadding,
+            ),
+            child: Wrap(
+              spacing: 8,
+              alignment: WrapAlignment.end,
+              children: [
+                TextButton.icon(
+                  key: const ValueKey('reset-decrypt-default-preset-button'),
+                  onPressed: () async {
+                    await ref
+                        .read(defaultDecryptPresetProvider.notifier)
+                        .resetToBuiltIn();
+                    ref.read(decryptSessionOptionsProvider.notifier).state =
+                        null;
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Decrypt default reset to Auto-detect (from Tag)',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.restore, size: 18),
+                  label: const Text('Reset Default'),
+                ),
+              ],
+            ),
+          ),
         ],
         const SizedBox(height: AppConstants.defaultPadding),
 
@@ -259,6 +368,53 @@ class DecryptConfigSection extends ConsumerWidget {
               child: CustomMapDropdownButtonForm(primaryColor: primaryColor),
             ),
           ],
+
+          const SizedBox(height: AppConstants.smallPadding),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.defaultPadding,
+            ),
+            child: Wrap(
+              spacing: 8,
+              alignment: WrapAlignment.end,
+              children: [
+                if (!savedDecryptPreset.isBuiltInDefault)
+                  TextButton.icon(
+                    key: const ValueKey('reset-decrypt-default-preset-button'),
+                    onPressed: () async {
+                      await ref
+                          .read(defaultDecryptPresetProvider.notifier)
+                          .resetToBuiltIn();
+                      ref.read(decryptSessionOptionsProvider.notifier).state =
+                          null;
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Decrypt default reset to Auto-detect (from Tag)',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.restore, size: 18),
+                    label: const Text('Reset Default'),
+                  ),
+                TextButton.icon(
+                  key: const ValueKey('save-decrypt-default-preset-button'),
+                  onPressed: currentDecryptPreset == savedDecryptPreset
+                      ? null
+                      : saveCurrentDecryptAsDefault,
+                  icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                  label: Text(
+                    currentDecryptPreset == savedDecryptPreset
+                        ? 'Saved as Default'
+                        : 'Save as Default',
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
 
         const SizedBox(height: AppConstants.defaultPadding),
@@ -312,6 +468,8 @@ class DecryptConfigSection extends ConsumerWidget {
           ),
         ),
       ],
+    );
+      },
     );
   }
 }

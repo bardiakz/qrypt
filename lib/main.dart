@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qrypt/pages/encryption_page.dart';
 import 'package:qrypt/providers/resource_providers.dart';
 import 'package:qrypt_core/qrypt_core.dart';
+import 'package:qrypt/providers/encryption_providers.dart';
+import 'package:qrypt/providers/simple_state_provider.dart';
 import 'package:qrypt/services/obfuscate.dart';
 import 'package:qrypt/services/obfuscation/custom_map_storage_service.dart';
 import 'package:qrypt/services/screen_security_service.dart';
@@ -31,7 +33,77 @@ void main() async {
   //   await storage.deleteAll();
   // }
   OqsLoader.initialize();
-  runApp(ProviderScope(child: const MyApp()));
+  final profiles = CustomMapStorageService.instance.profiles;
+  final startupState = await SettingsStorageService.loadStartupEncryptState(
+    profiles: profiles,
+  );
+  final startupDecryptState =
+      await SettingsStorageService.loadStartupDecryptState(
+        profiles: profiles,
+        rememberLastUsedOptions: startupState.rememberLastUsedOptions,
+      );
+  final fullScreenSwipeEnabled =
+      await SettingsStorageService.isFullScreenSwipeEnabled();
+  runApp(
+    ProviderScope(
+      overrides: [
+        fullScreenSwipeProvider.overrideWith(
+          () => FullScreenSwipeNotifier(fullScreenSwipeEnabled),
+        ),
+        defaultPresetProvider.overrideWith(
+          () => DefaultPresetNotifier(startupState.defaultPreset),
+        ),
+        defaultDecryptPresetProvider.overrideWith(
+          () => DefaultDecryptPresetNotifier(startupDecryptState.defaultPreset),
+        ),
+        rememberLastUsedOptionsProvider.overrideWith(
+          () => RememberLastUsedOptionsNotifier(
+            startupState.rememberLastUsedOptions,
+          ),
+        ),
+        defaultEncryptionProvider.overrideWith(
+          () => SimpleNotifier<bool>(startupState.defaultEncryption),
+        ),
+        autoDetectTagProvider.overrideWith(
+          () => SimpleNotifier<bool>(startupDecryptState.activeOptions.autoDetectTag),
+        ),
+        if (startupDecryptState.hasActiveOverride)
+          decryptSessionOptionsProvider.overrideWith(
+            () => SimpleNotifier(startupDecryptState.activeOptions),
+          ),
+        useTagProvider.overrideWith(
+          () => SimpleNotifier<bool>(startupState.activeOptions.useTag),
+        ),
+        selectedEncryptionProvider.overrideWith(
+          () =>
+              SimpleNotifier<EncryptionMethod>(
+                startupState.activeOptions.encryption,
+              ),
+        ),
+        selectedCompressionProvider.overrideWith(
+          () =>
+              SimpleNotifier<CompressionMethod>(
+                startupState.activeOptions.compression,
+              ),
+        ),
+        selectedSignProvider.overrideWith(
+          () => SimpleNotifier<SignMethod>(startupState.activeOptions.sign),
+        ),
+        selectedObfuscationProvider.overrideWith(
+          () =>
+              SimpleNotifier<ObfuscationMethod>(
+                startupState.activeOptions.obfuscation,
+              ),
+        ),
+        selectedCustomMapProvider.overrideWith(
+          () => SimpleNotifier<CustomObfuscationProfile?>(
+            startupState.resolvedCustomProfile,
+          ),
+        ),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends ConsumerWidget {

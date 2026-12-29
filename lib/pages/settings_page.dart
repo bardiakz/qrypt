@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'widgets/settings/about_settings_section.dart';
 import 'widgets/settings/appearance_settings_section.dart';
 import 'widgets/settings/danger_zone_section.dart';
+import 'widgets/settings/encryption_defaults_section.dart';
 import 'widgets/settings/obfuscation_map_settings_section.dart';
 import 'widgets/settings/security_settings_section.dart';
 
@@ -37,6 +38,9 @@ class SettingsPage extends StatelessWidget {
             children: const [
               _SettingsSectionHeader('Appearance'),
               AppearanceSettingsSection(),
+              SizedBox(height: 24),
+              _SettingsSectionHeader('Encryption Defaults'),
+              EncryptionDefaultsSection(),
               SizedBox(height: 24),
               _SettingsSectionHeader('Obfuscation Maps'),
               ObfuscationMapSettingsSection(),

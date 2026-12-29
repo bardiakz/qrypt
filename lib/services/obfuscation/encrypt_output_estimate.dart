@@ -5,6 +5,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import 'dart:convert';
+
 import 'package:obfuscate/obfuscate.dart' as obfs;
 import 'package:qrypt_core/qrypt_core.dart';
 
@@ -171,4 +173,215 @@ String? estimateEncryptOutputLabel({
     return '≤ $words words (before compression)';
   }
   return '~$words words';
+}
+
+int _base64Length(int byteLength) => ((byteLength + 2) ~/ 3) * 4;
+
+int _tagUtf8Length({
+  required EncryptionMethod encryption,
+  required CompressionMethod compression,
+  required SignMethod sign,
+  required ObfuscationMethod obfuscation,
+  required bool useTag,
+  CustomObfuscationProfile? customProfile,
+}) {
+  if (!useTag) return 0;
+  try {
+    final tag = Qrypt.withTag(
+      text: '',
+      encryption: encryption,
+      compression: compression,
+      sign: sign,
+      obfuscation: obfuscation,
+      useTag: true,
+      customMap: customProfile?.isV2Map == true ? customProfile!.map : null,
+      customProfile: customProfile,
+    ).tag;
+    return utf8.encode(tag).length;
+  } catch (_) {
+    return 0;
+  }
+}
+
+int _tagCharLength({
+  required EncryptionMethod encryption,
+  required CompressionMethod compression,
+  required SignMethod sign,
+  required ObfuscationMethod obfuscation,
+  required bool useTag,
+  CustomObfuscationProfile? customProfile,
+}) {
+  if (!useTag) return 0;
+  try {
+    final tag = Qrypt.withTag(
+      text: '',
+      encryption: encryption,
+      compression: compression,
+      sign: sign,
+      obfuscation: obfuscation,
+      useTag: true,
+      customMap: customProfile?.isV2Map == true ? customProfile!.map : null,
+      customProfile: customProfile,
+    ).tag;
+    return tag.length;
+  } catch (_) {
+    return 0;
+  }
+}
+
+/// Computes a human-readable 1-line character-count estimate for non-word
+/// Encrypt modes (`en1v2`, `fa1v2`, `b64`, `rot13`, `xor`, `none`, and
+/// single-character custom v2 maps), or returns `null` if unavailable.
+String? estimateEncryptCharOutputLabel({
+  required String plaintext,
+  required EncryptionMethod encryption,
+  required CompressionMethod compression,
+  required SignMethod sign,
+  required ObfuscationMethod obfuscation,
+  required bool useTag,
+  CustomObfuscationProfile? customProfile,
+}) {
+  if (plaintext.isEmpty) return null;
+
+  final isSingleCharCustom =
+      obfuscation == ObfuscationMethod.custom &&
+      customProfile != null &&
+      customProfile.isSupported &&
+      customProfile.isV2Map &&
+      customProfile.map.values.every((v) => v.runes.length == 1);
+  final isNonWordBuiltIn =
+      obfuscation == ObfuscationMethod.en1v2 ||
+      obfuscation == ObfuscationMethod.fa1v2 ||
+      obfuscation == ObfuscationMethod.b64 ||
+      obfuscation == ObfuscationMethod.rot13 ||
+      obfuscation == ObfuscationMethod.xor ||
+      obfuscation == ObfuscationMethod.none;
+  if (!isNonWordBuiltIn && !isSingleCharCustom) return null;
+
+  final plainBytes = utf8.encode(plaintext);
+  final plainLen = plainBytes.length;
+  final isCompressed =
+      compression != CompressionMethod.none &&
+      encryption != EncryptionMethod.mlKem;
+  final hasWrapper =
+      encryption == EncryptionMethod.rsa ||
+      encryption == EncryptionMethod.rsaSign ||
+      encryption == EncryptionMethod.mlKem ||
+      sign != SignMethod.none;
+
+  final int chars;
+  if (obfuscation == ObfuscationMethod.en1v2 ||
+      obfuscation == ObfuscationMethod.fa1v2 ||
+      isSingleCharCustom) {
+    final int v2HexTokens;
+    switch (encryption) {
+      case EncryptionMethod.none:
+      case EncryptionMethod.rsa:
+      case EncryptionMethod.rsaSign:
+      case EncryptionMethod.mlKem:
+        v2HexTokens = plainLen * 2;
+      case EncryptionMethod.aesGcm:
+        v2HexTokens = ((plainLen + 16) * 2) + 1 + 24;
+      case EncryptionMethod.aesCbc:
+      case EncryptionMethod.aesCtr:
+        final ctLen = ((plainLen ~/ 16) + 1) * 16;
+        v2HexTokens = (ctLen * 2) + 1 + 32;
+    }
+    final tagChars = _tagCharLength(
+      encryption: encryption,
+      compression: compression,
+      sign: sign,
+      obfuscation: obfuscation,
+      useTag: useTag,
+      customProfile: customProfile,
+    );
+    chars = v2HexTokens + tagChars;
+  } else {
+    final int payloadUtf8Len;
+    switch (encryption) {
+      case EncryptionMethod.none:
+      case EncryptionMethod.rsa:
+      case EncryptionMethod.rsaSign:
+      case EncryptionMethod.mlKem:
+        if (obfuscation == ObfuscationMethod.b64) {
+          // CryptoStage emits String.fromCharCodes(bytes); utf8.encode turns
+          // bytes >= 0x80 into 2 UTF-8 bytes before Base64 encoding.
+          payloadUtf8Len = utf8
+              .encode(String.fromCharCodes(plainBytes))
+              .length;
+        } else {
+          payloadUtf8Len = _base64Length(plainLen);
+        }
+      case EncryptionMethod.aesGcm:
+        payloadUtf8Len = ((plainLen + 16) * 2) + 1 + 24;
+      case EncryptionMethod.aesCbc:
+      case EncryptionMethod.aesCtr:
+        final ctLen = ((plainLen ~/ 16) + 1) * 16;
+        payloadUtf8Len = (ctLen * 2) + 1 + 32;
+    }
+    if (obfuscation == ObfuscationMethod.b64 ||
+        obfuscation == ObfuscationMethod.xor) {
+      final tagUtf8Len = _tagUtf8Length(
+        encryption: encryption,
+        compression: compression,
+        sign: sign,
+        obfuscation: obfuscation,
+        useTag: useTag,
+        customProfile: customProfile,
+      );
+      chars = _base64Length(tagUtf8Len + payloadUtf8Len);
+    } else {
+      final tagChars = _tagCharLength(
+        encryption: encryption,
+        compression: compression,
+        sign: sign,
+        obfuscation: obfuscation,
+        useTag: useTag,
+        customProfile: customProfile,
+      );
+      chars = tagChars + payloadUtf8Len;
+    }
+  }
+
+  if (hasWrapper && isCompressed) {
+    return '≤ $chars chars (before compression, excluding key/signature wrapper)';
+  }
+  if (hasWrapper) {
+    return '~$chars chars (excluding key/signature wrapper)';
+  }
+  if (isCompressed) {
+    return '≤ $chars chars (before compression)';
+  }
+  return '~$chars chars';
+}
+
+/// Returns a word-count estimate for word/slot modes or a character-count
+/// estimate for compact non-word modes (`b64`, `rot13`, `xor`, `none`, etc.).
+String? estimateEncryptDisplayLabel({
+  required String plaintext,
+  required EncryptionMethod encryption,
+  required CompressionMethod compression,
+  required SignMethod sign,
+  required ObfuscationMethod obfuscation,
+  required bool useTag,
+  CustomObfuscationProfile? customProfile,
+}) {
+  return estimateEncryptOutputLabel(
+        plaintext: plaintext,
+        encryption: encryption,
+        compression: compression,
+        sign: sign,
+        obfuscation: obfuscation,
+        useTag: useTag,
+        customProfile: customProfile,
+      ) ??
+      estimateEncryptCharOutputLabel(
+        plaintext: plaintext,
+        encryption: encryption,
+        compression: compression,
+        sign: sign,
+        obfuscation: obfuscation,
+        useTag: useTag,
+        customProfile: customProfile,
+      );
 }

@@ -433,6 +433,56 @@ void main() {
         expect(find.textContaining('words'), findsOneWidget);
       },
     );
+
+    test(
+      'estimateEncryptCharOutputLabel matches exact output char length for compact modes',
+      () async {
+        final handler = InputHandler();
+        final aesKey = generateRandomAesKey();
+        const plaintext = 'Hello compact estimate test 123!';
+
+        for (final obf in [
+          ObfuscationMethod.en1v2,
+          ObfuscationMethod.fa1v2,
+          ObfuscationMethod.b64,
+          ObfuscationMethod.rot13,
+          ObfuscationMethod.xor,
+          ObfuscationMethod.none,
+        ]) {
+          for (final enc in [EncryptionMethod.none, EncryptionMethod.aesGcm]) {
+            for (final useTag in [false, true]) {
+              final q = Qrypt.withTag(
+                text: plaintext,
+                encryption: enc,
+                compression: CompressionMethod.none,
+                obfuscation: obf,
+                sign: SignMethod.none,
+                useTag: useTag,
+              );
+              if (enc == EncryptionMethod.aesGcm) {
+                q
+                  ..customKey = aesKey
+                  ..useCustomKey = true;
+              }
+              final processed = await handler.handleProcess(q);
+              final label = estimateEncryptDisplayLabel(
+                plaintext: plaintext,
+                encryption: enc,
+                compression: CompressionMethod.none,
+                sign: SignMethod.none,
+                obfuscation: obf,
+                useTag: useTag,
+              );
+              expect(
+                label,
+                equals('~${processed.text.length} chars'),
+                reason: 'obf=${obf.name} enc=${enc.name} useTag=$useTag',
+              );
+            }
+          }
+        }
+      },
+    );
   });
 
   group('EditCustomProfileDialog', () {

@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.15.0] - 2026-12-29
+
+### Added
+- **Customizable Encrypt Default Preset (Discussion #9):** Added an immutable, versioned `EncryptPreset` (`v: 1`) stored under `default_encrypt_preset_v1` with **Save as Default** and **Reset Default** actions on the Encrypt screen (including when **Default Preset** is **On** and customized), confirmation warning when saving `None` or unsigned `AES-CBC`/`AES-CTR`, dynamic preset summary, and shared key/warning controls so **Default Preset** works for any saved mode (AES, RSA, ML-KEM, signing, custom profile, or None). Built-in default remains `AES-GCM • GZip • EN2 (v2) • Tag`.
+- **Customizable Decrypt Default Preset:** Added a separate `DecryptPreset` (`v: 1`) stored under `default_decrypt_preset_v1` (preserving legacy v1 obfuscation methods such as `en2`/`fa2`) with **Save as Default** and **Reset Default** actions on the Decrypt screen, dynamic default summary when customized, and independent Encrypt/Decrypt session option state so switching tabs never clobbers the other mode's options.
+- **Remember Last Used Options Setting:** Added an opt-in **Remember Last Used Options** toggle (default **Off**) inside the new **Settings > Encryption Defaults** section, alongside separate **Encrypt Default Preset** and **Decrypt Default Preset** entries. Persists non-secret option snapshots separately per mode (`last_used_encrypt_options_v1`, `last_used_decrypt_options_v1`), overrides defaults on launch while enabled, and clears both saved snapshots immediately when turned off.
+- **Custom Default Badge & Contrast:** Added an optional accent-tinted **`Custom`** pill badge to `buildSwitchContainer` on both Encrypt and Decrypt when customized, switched switch subtitles to `colorScheme.onSurfaceVariant` for light/dark contrast, listened to `CustomMapStorageService.instance.changes` for live preset summary updates, and appended a missing-profile hint (`custom profile missing — using EN2 (v2)`) when a saved custom profile is deleted or unsupported.
+- **Full-Screen Swipe Setting:** Restored full-screen horizontal swipe switching between Encrypt and Decrypt behind a toggleable **Settings > Appearance > Full-Screen Swipe** setting (default **On** on Android/iOS, **Off** on desktop/web, raised drag sensitivity to `280.0`, header-bar-only when **Off**, cleared by **Clear All Saved Data**).
+- **Compact Output Char Estimates:** Added `estimateEncryptCharOutputLabel` and `estimateEncryptDisplayLabel` for non-word modes (`en1v2`, `fa1v2`, single-char custom v2 maps, `b64`, `rot13`, `xor`, and `none`), keeping `estimateEncryptOutputLabel` intact for word/slot modes.
+- **Tagless Decrypt Hint:** Replaced the raw `Invalid tag format` snackbar in Auto-Detect Decrypt mode with a clear hint and a one-tap **Manual** action that turns Auto-detect off and preloads the saved Decrypt default.
+- **Preset, Swipe & Layout Tests:** Added `test/services/settings_preset_test.dart` (including 360px narrow-screen checks), `test/widgets/full_screen_swipe_test.dart` (mobile/desktop defaults, body vs header swipe, toggle, and reset), and exact char-length checks across 24 `obf × enc × useTag` combinations in `test/widgets/track1_ux_features_test.dart`.
+
+### Changed
+- **Cold-Start State Loading:** Loaded and resolved Encrypt and Decrypt startup state before `runApp` in `main.dart` to seed Riverpod providers with zero UI flicker.
+- **Clear All Saved Data:** Updated `AppDataResetService.clearAllData` to clear preset/last-used storage keys (serialized behind any in-flight writes) and reset preset, session, and `autoDetectTagProvider` state.
+- **Serialized Async Persistence:** Added completion-aware `_CoalescedKeyWriter` serialization for preset and last-used writes/deletes in `SettingsStorageService`.
+
+### Fixed
+- **Legacy Compression Fallback:** Changed `SettingsStorageService.getDefaultCompressionMethod()` fallback from `CompressionMethod.brotli` to `CompressionMethod.gZip` to match the built-in default preset.
+- **Dangling Custom Profile Overwrite:** Compared **Save as Default** against the raw saved preset instead of the resolved fallback so a default referencing a deleted custom profile can be overwritten directly.
+- **Settings Scroll Tests:** Scrolled **Security** into view in `tier2_hardening_test.dart` and `tier2_extras_test.dart` after adding **Encryption Defaults** above it.
+
 ## [5.14.1] - 2026-12-28
 
 ### Changed

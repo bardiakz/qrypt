@@ -116,6 +116,10 @@ class AppDataResetService {
         container.read(memoryWipeNonceProvider) + 1;
 
     await storage.deleteAll();
+    if (identical(storage, qryptSecureStorage)) {
+      await SettingsStorageService.clearPresetData();
+      await SettingsStorageService.clearFullScreenSwipe();
+    }
     if (isMounted != null && !isMounted()) return false;
 
     container.invalidate(rsaKeyPairsProvider);
@@ -124,6 +128,22 @@ class AppDataResetService {
     container.invalidate(aesKeysProvider);
     container.invalidate(screenSecurityProvider);
     container.invalidate(sensitiveClipboardProtectionProvider);
+    container.invalidate(fullScreenSwipeProvider);
+    container.invalidate(defaultPresetProvider);
+    container.invalidate(defaultDecryptPresetProvider);
+    container.invalidate(rememberLastUsedOptionsProvider);
+    container.read(defaultEncryptionProvider.notifier).state = true;
+    container.read(useTagProvider.notifier).state = true;
+    container.read(autoDetectTagProvider.notifier).state = true;
+    container.read(encryptSessionOptionsProvider.notifier).state = null;
+    container.read(decryptSessionOptionsProvider.notifier).state = null;
+    container.read(selectedEncryptionProvider.notifier).state =
+        EncryptionMethod.aesGcm;
+    container.read(selectedCompressionProvider.notifier).state =
+        CompressionMethod.gZip;
+    container.read(selectedSignProvider.notifier).state = SignMethod.none;
+    container.read(selectedObfuscationProvider.notifier).state =
+        ObfuscationService.defaultMethod;
 
     await mapStorage.loadAll();
     if (ScreenSecurityService.isSupported) {

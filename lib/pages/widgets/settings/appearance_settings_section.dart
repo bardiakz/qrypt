@@ -9,14 +9,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/resource_providers.dart';
+import '../../../services/settings/settings_storage_service.dart';
 
-/// Settings card for selecting the Light, Dark, or System app theme.
+/// Settings card for app theme and navigation gesture preferences.
 class AppearanceSettingsSection extends ConsumerWidget {
   const AppearanceSettingsSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentTheme = ref.watch(themeModeProvider);
+    final fullScreenSwipe = ref.watch(fullScreenSwipeProvider);
 
     return Card(
       child: Column(
@@ -44,6 +46,18 @@ class AppearanceSettingsSection extends ConsumerWidget {
                 }
               },
             ),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            secondary: const Icon(Icons.swipe_outlined),
+            title: const Text('Full-Screen Swipe'),
+            subtitle: const Text(
+              'Swipe anywhere on the screen to switch between Encrypt and Decrypt. When off, only the top bar responds to swipes.',
+            ),
+            value: fullScreenSwipe,
+            onChanged: (bool value) {
+              ref.read(fullScreenSwipeProvider.notifier).setEnabled(value);
+            },
           ),
         ],
       ),

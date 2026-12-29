@@ -8,6 +8,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qrypt_core/qrypt_core.dart';
 import 'package:qrypt/providers/simple_state_provider.dart';
+import 'package:qrypt/services/settings/decrypt_preset.dart';
+import 'package:qrypt/services/settings/encrypt_preset.dart';
 
 
 export 'key_input_providers.dart';
@@ -16,6 +18,8 @@ final defaultEncryptionProvider = simpleStateProvider<bool>(true);
 final useTagProvider = simpleStateProvider<bool>(true);
 
 final autoDetectTagProvider = simpleStateProvider<bool>(true);
+final encryptSessionOptionsProvider = simpleStateProvider<EncryptPreset?>(null);
+final decryptSessionOptionsProvider = simpleStateProvider<DecryptPreset?>(null);
 final inputTextProvider = simpleStateProvider<String>('');
 final isProcessingProvider = simpleStateProvider<bool>(false);
 

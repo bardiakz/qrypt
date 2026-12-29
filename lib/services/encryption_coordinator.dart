@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:qrypt_core/qrypt_core.dart';
+import 'settings/encrypt_preset.dart';
 import 'aes/aes_key_storage_service.dart';
 
 /// Result of resolving which AES key to use before starting encryption.
@@ -43,6 +44,7 @@ class ResolvedDecryptAesKey {
 class EncryptPayloadRequest {
   final String inputText;
   final bool defaultEncryption;
+  final EncryptPreset? defaultPreset;
   final EncryptionMethod selectedEncryption;
   final ObfuscationMethod selectedObfuscation;
   final CompressionMethod selectedCompression;
@@ -59,6 +61,7 @@ class EncryptPayloadRequest {
   const EncryptPayloadRequest({
     required this.inputText,
     required this.defaultEncryption,
+    this.defaultPreset,
     required this.selectedEncryption,
     required this.selectedObfuscation,
     required this.selectedCompression,
@@ -285,22 +288,17 @@ class EncryptionCoordinator {
 
   /// Builds and validates the input [Qrypt] container for forward encryption.
   Qrypt buildEncryptPayload(EncryptPayloadRequest request) {
-    if (request.defaultEncryption) {
-      final q = Qrypt.withTag(
-        text: request.inputText,
-        encryption: EncryptionMethod.aesGcm,
-        obfuscation: ObfuscationService.defaultMethod,
-        compression: CompressionMethod.gZip,
-        sign: SignMethod.none,
-        useTag: true,
-      );
-      q.customKey = request.aesKeyToUse;
-      q.useCustomKey = true;
-      return q;
-    }
-
-    final effectiveObfuscation = request.selectedObfuscation.v2Equivalent;
-    final selectedEncryption = request.selectedEncryption;
+    final preset = request.defaultEncryption
+        ? (request.defaultPreset ?? EncryptPreset.builtInDefault)
+        : null;
+    final effectiveEncryption = preset?.encryption ?? request.selectedEncryption;
+    final effectiveObfuscation =
+        (preset?.obfuscation ?? request.selectedObfuscation).v2Equivalent;
+    final effectiveCompression =
+        preset?.compression ?? request.selectedCompression;
+    final effectiveSign = preset?.sign ?? request.selectedSign;
+    final effectiveUseTag = preset?.useTag ?? request.useTagManually;
+    final selectedEncryption = effectiveEncryption;
     final isRsaSign = selectedEncryption == EncryptionMethod.rsaSign;
     final isAes = isAesMethod(selectedEncryption);
 
@@ -334,8 +332,8 @@ class EncryptionCoordinator {
       payload = Qrypt.withKem(
         text: request.inputText,
         obfuscation: effectiveObfuscation,
-        sign: request.selectedSign,
-        useTag: request.useTagManually,
+        sign: effectiveSign,
+        useTag: effectiveUseTag,
         customMap: customMap,
         customProfile: customProfile,
         kemReceiverPublicKey: recipientPubKey,
@@ -360,9 +358,9 @@ class EncryptionCoordinator {
         text: request.inputText,
         encryption: selectedEncryption,
         obfuscation: effectiveObfuscation,
-        compression: request.selectedCompression,
-        sign: request.selectedSign,
-        useTag: request.useTagManually,
+        compression: effectiveCompression,
+        sign: effectiveSign,
+        useTag: effectiveUseTag,
         customMap: customMap,
         customProfile: customProfile,
         rsaKeyPair: selectedKeyPair ?? RSAKeyPair.empty,
@@ -373,9 +371,9 @@ class EncryptionCoordinator {
         text: request.inputText,
         encryption: selectedEncryption,
         obfuscation: effectiveObfuscation,
-        compression: request.selectedCompression,
-        sign: request.selectedSign,
-        useTag: request.useTagManually,
+        compression: effectiveCompression,
+        sign: effectiveSign,
+        useTag: effectiveUseTag,
         customMap: customMap,
         customProfile: customProfile,
       );
@@ -386,10 +384,10 @@ class EncryptionCoordinator {
       payload = q;
     }
 
-    if (request.selectedSign == SignMethod.rsaPss) {
+    if (effectiveSign == SignMethod.rsaPss) {
       payload.rsaSignKeyPair = request.selectedRsaSignKeyPair;
     }
-    if (request.selectedSign == SignMethod.mlDsa) {
+    if (effectiveSign == SignMethod.mlDsa) {
       payload.dsaKeyPair = request.selectedMlDsaSignKeyPair;
     }
 
