@@ -11,6 +11,14 @@ Offline Flutter app for compressing, encrypting, signing, and obfuscating text. 
 
 ---
 
+## Screenshots
+
+| Encrypt (`AES-GCM • GZip • EN3 Sentences • Tag`) | Auto-Detect Decrypt |
+| :---: | :---: |
+| <img src="docs/Screenshots/S1%20%281%29.png" alt="Qrypt Encrypt screen showing plaintext turned into English sentences with EN3 and AES-GCM" width="400"> | <img src="docs/Screenshots/S1%20%282%29.png" alt="Qrypt Decrypt screen auto-detecting AES-GCM, GZip, and EN3 from the tag and recovering the plaintext" width="400"> |
+
+---
+
 ## Download & Install
 
 - **Android:** [Google Play](https://play.google.com/store/apps/details?id=com.bardiakz.qrypt) or split APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`) on [GitHub Releases](https://github.com/bardiakz/qrypt/releases)
